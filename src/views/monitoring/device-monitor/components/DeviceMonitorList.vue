@@ -33,6 +33,7 @@ const stateLabels: Record<ManagedDeviceState, string> = {
   offline: '离线',
 }
 
+// 结合类别和搜索文字筛选设备，线路名称也参与匹配。
 const filteredDevices = computed(() => {
   const keyword = searchText.value.trim().toLowerCase()
   const categoryOrder: Record<ManagedDeviceCategory, number> = {
@@ -59,6 +60,7 @@ function lineName(lineId: string) {
   return props.lines.find((line) => line.id === lineId)?.name ?? '未绑定线路'
 }
 
+// 筛选隐藏当前设备时，把选择切到结果中的首个设备。
 watch(filteredDevices, (devices) => {
   if (devices.length && !devices.some((device) => device.id === props.selectedDeviceId)) {
     emit('select', devices[0]!.id)

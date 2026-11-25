@@ -18,6 +18,7 @@ const emit = defineEmits<{
 const selectedAvailableDeviceId = ref('')
 const canBind = computed(() => Boolean(selectedAvailableDeviceId.value))
 
+// 将选中的候选设备交给父页绑定，列表里的移动和移除也只操作当前草稿。
 function bindSelectedDevice() {
   if (!selectedAvailableDeviceId.value) return
   emit('bind', selectedAvailableDeviceId.value)

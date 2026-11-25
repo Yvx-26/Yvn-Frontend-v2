@@ -15,6 +15,7 @@ const emit = defineEmits<{
 
 const activeFilter = ref<WaveSourceFilter>('all')
 
+// 仅提供可用于行波监测的终端，并按所选状态筛选数据源。
 const monitorDevices = computed(() =>
   props.devices
     .filter(
@@ -41,6 +42,7 @@ function lineName(lineId: string) {
   return props.lines.find((line) => line.id === lineId)?.name ?? '未绑定线路'
 }
 
+// 当前设备被筛出时通知父页切换，使列表和主图使用同一数据源。
 watch(monitorDevices, (devices) => {
   if (devices.length && !devices.some((device) => device.id === props.selectedDeviceId)) {
     emit('select', devices[0]!.id)

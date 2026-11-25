@@ -42,6 +42,7 @@ function hasCoordinate(device: BoundLineDevice) {
   return Number.isFinite(lng) && Number.isFinite(lat) && (lng !== 0 || lat !== 0)
 }
 
+// 按顺序取有效定位节点，线路或路径变化才需要重新初始化地图。
 const locatedDevices = computed(() =>
   props.line.devices
     .filter(hasCoordinate)
@@ -55,6 +56,7 @@ const mapSignature = computed(() =>
     .join('|')}`,
 )
 
+// 由节点坐标计算初始视野，让线路首次显示时落在地图范围内。
 const routeViewport = computed(() => {
   if (!locatedDevices.value.length) {
     return { center: [113.545, 34.818] as [number, number], zoom: 13 }
@@ -92,6 +94,7 @@ function createDeviceContent(device: BoundLineDevice) {
   return marker
 }
 
+// 逐段展开线路并单独控制高亮脉冲，动画帧随地图一起清理。
 function revealLine(line: PathOverlay, path: [number, number][]) {
   if (path.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     line.setPath(path)
@@ -154,6 +157,7 @@ function clearMap() {
   routeGlow = undefined
 }
 
+// 运行状态和节点选中效果直接更新现有覆盖物，避免重置用户视角。
 function syncLineState() {
   const stroke = cableStroke(props.lineState.status, true)
   routeLine?.setOptions(stroke)
@@ -185,6 +189,7 @@ function syncMarkers() {
   })
 }
 
+// 创建底图、路径和节点前核对初始化批次，避免快速切线留下过期覆盖物。
 async function initializeMap() {
   const currentInitializationId = ++initializationId
   clearMap()
@@ -266,6 +271,7 @@ function focusLine() {
   map?.setZoomAndCenter(routeViewport.value.zoom, routeViewport.value.center)
 }
 
+// 根据变化范围选择重建地图或更新标记，卸载时同时取消动画。
 watch(mapSignature, initializeMap)
 watch(() => props.selectedDeviceId, syncSelectedDevice)
 watch(() => props.line.devices, syncMarkers, { deep: true })

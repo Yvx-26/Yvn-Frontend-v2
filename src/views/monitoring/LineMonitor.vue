@@ -15,6 +15,7 @@ import './line-monitor/line-monitor.css'
 
 const infrastructureStore = useInfrastructureStore()
 const batchRuntime = ref<Record<string, LineBatchRuntime>>({})
+// 首次进入时优先展示节点最近更新的线路。
 const latestLine = infrastructureStore.lines.slice().sort((left, right) => {
   const latest = (line: (typeof infrastructureStore.lines)[number]) =>
     line.devices
@@ -30,6 +31,7 @@ const refreshedAt = ref<Record<string, Date>>({})
 const snapshotMessageVisible = ref(false)
 let toastTimer: number | undefined
 
+// 用设备档案推导线路状态和在线节点数，批次数据按线路分别缓存。
 const lineViews = computed<LineMonitorLineView[]>(() =>
   infrastructureStore.lines.map((line) => {
     return {
@@ -82,6 +84,7 @@ function toggleLive() {
   isLive.value = !isLive.value
 }
 
+// 在当前线路的已启用监测设备中优先选最近上报者，用其最新帧计算批次指标。
 async function refreshLineData(signal: AbortSignal) {
   await Promise.all(
     infrastructureStore.lines
@@ -124,6 +127,7 @@ async function refreshLineData(signal: AbortSignal) {
   )
 }
 
+// 把当前线路和监测快照导出为 JSON，下载后释放临时文件地址。
 function showSnapshotMessage() {
   const current = currentLineView.value
   if (!current) return
@@ -158,6 +162,7 @@ function showSnapshotMessage() {
 onBeforeUnmount(() => {
   if (toastTimer) window.clearTimeout(toastTimer)
 })
+// 仅在实时模式下轮询，切换线路后刷新该线路的快照。
 const { refresh } = usePolling(
   refreshLineData,
   10000,

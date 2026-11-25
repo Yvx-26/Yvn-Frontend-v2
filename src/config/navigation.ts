@@ -13,6 +13,7 @@ export interface NavigationItem {
   children: SideMenuItem[]
 }
 
+// 顶栏模块和侧栏入口共用这棵菜单树，子项路径须与路由表对应。
 export const navigationItems: NavigationItem[] = [
   {
     id: 'overview',

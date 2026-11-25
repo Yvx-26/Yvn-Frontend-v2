@@ -11,6 +11,7 @@ defineProps<{
   lastSeenText: string
 }>()
 
+// 事件页读取设备最近的采集结果，配置页展示同一设备的网络与采集参数。
 const activeTab = ref<DeviceDetailTab>('events')
 
 const categoryLabels = {

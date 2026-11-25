@@ -14,6 +14,7 @@ import './device-monitor/device-monitor.css'
 
 const infrastructureStore = useInfrastructureStore()
 const runtimes = ref(createDeviceMonitorRuntimes(infrastructureStore.devices))
+// 默认选中最近更新的设备，右侧面板由同一编号查找线路和运行数据。
 const latestDevice = infrastructureStore.devices
   .slice()
   .sort((left, right) => (right.updatedAt || '').localeCompare(left.updatedAt || ''))[0]
@@ -48,6 +49,7 @@ function toggleLive() {
   isLive.value = !isLive.value
 }
 
+// 先更新通信指标，只有具备监测能力的设备才读取波形并生成帧事件。
 async function refreshDeviceStatus(signal: AbortSignal) {
   const runtime = currentRuntime.value
   const device = selectedDevice.value
@@ -90,6 +92,7 @@ const { refresh } = usePolling(
   10000,
   () => isLive.value && Boolean(selectedDevice.value),
 )
+// 设备清单变化时补建或清理运行状态，尽量保留仍有效的当前选择。
 watch(
   () => infrastructureStore.devices.map((device) => device.id).join('|'),
   () => {

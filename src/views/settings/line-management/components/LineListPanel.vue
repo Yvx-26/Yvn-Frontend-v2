@@ -12,6 +12,7 @@ const emit = defineEmits<{
 }>()
 
 const searchText = ref('')
+// 在当前线路清单中按关键词过滤，保留编号、类型和启用状态供选择。
 const filteredLines = computed(() => {
   const keyword = searchText.value.trim().toLowerCase()
   if (!keyword) return props.lines

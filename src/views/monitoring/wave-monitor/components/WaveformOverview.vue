@@ -15,6 +15,7 @@ const height = 48
 const fullSpan = computed(() => Math.max(1, props.samples.length - 1))
 const span = computed(() => props.end - props.start)
 const maxStart = computed(() => Math.max(0, fullSpan.value - span.value))
+// 将整帧采样投影到缩略图，选框范围与主图的可见采样区间一致。
 const trace = computed(() =>
   props.samples
     .map((sample, index) => {
@@ -32,6 +33,7 @@ function sampleAt(event: PointerEvent) {
   return rect.width ? ((event.clientX - rect.left) / rect.width) * fullSpan.value : null
 }
 
+// 在选框内拖动时保留抓取偏移，点击框外则将窗口中心移到目标采样点。
 function beginDrag(event: PointerEvent) {
   if (event.button !== 0 || maxStart.value === 0) return
   const sample = sampleAt(event)

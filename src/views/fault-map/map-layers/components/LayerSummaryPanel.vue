@@ -9,6 +9,7 @@ const emit = defineEmits<{
   'update-opacity': [value: number]
 }>()
 
+// 将滑块读数传回地图页，使透明度设置、已显示图层和图例可对照查看。
 function updateOpacity(event: Event) {
   emit('update-opacity', Number((event.target as HTMLInputElement).value))
 }

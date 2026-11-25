@@ -2,6 +2,7 @@
 import type { ManagedLine } from '../../../../domain/infrastructure/types'
 import LineRouteMap from './LineRouteMap.vue'
 
+// 基础表单和路径预览共用同一线路草稿，选中地图节点会通知父页。
 const line = defineModel<ManagedLine>({ required: true })
 
 defineProps<{

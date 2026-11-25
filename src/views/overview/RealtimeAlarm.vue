@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 通过公共空状态说明告警数据的接入进度，并引导用户查看现有监测数据。
 import ModulePlaceholder from '../../components/common/ModulePlaceholder.vue'
 </script>
 

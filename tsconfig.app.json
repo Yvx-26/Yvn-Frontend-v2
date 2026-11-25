@@ -3,16 +3,14 @@
   "include": ["env.d.ts", "src/**/*", "src/**/*.vue"],
   "exclude": ["src/**/__tests__/*"],
   "compilerOptions": {
-    // Extra safety for array and object lookups, but may have false positives.
+    // 数组和字典的索引结果可能缺失，页面代码需要处理该情况。
     "noUncheckedIndexedAccess": true,
 
-    // Path mapping for cleaner imports.
+    // 与 Vite 共用 @ 别名，使类型检查可以解析 src 中的模块。
     "paths": {
       "@/*": ["./src/*"]
     },
 
-    // `vue-tsc --build` produces a .tsbuildinfo file for incremental type-checking.
-    // Specified here to keep it out of the root directory.
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
   }
 }

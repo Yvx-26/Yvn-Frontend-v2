@@ -2,6 +2,7 @@
 import { RouterLink } from 'vue-router'
 import type { MonitoredDevice } from '../types'
 
+// 展示总览选取的近期上报设备，完整设备清单由设备态势页提供。
 defineProps<{
   devices: MonitoredDevice[]
 }>()

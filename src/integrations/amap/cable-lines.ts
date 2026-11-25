@@ -2,6 +2,7 @@ import { cableLineStyles, cableSelectionOutline } from '../../domain/map/lines'
 import type { CableLineStatus, Coordinate } from '../../domain/map/types'
 import type { AMapMapInstance } from './types'
 
+// 把业务状态和选中效果转换为高德折线样式。
 export function cableStroke(status: CableLineStatus, selected = false) {
   const { color, dashed } = cableLineStyles[status]
   return {
@@ -27,6 +28,7 @@ type Point = { x: number; y: number }
 type Box = { left: number; top: number; right: number; bottom: number }
 type Segment = { start: Point; end: Point }
 
+// 将线段在两个坐标轴上的有效区间相交，判断它是否穿过标签矩形。
 function intersects({ start, end }: Segment, box: Box) {
   let enter = 0
   let exit = 1
@@ -82,6 +84,7 @@ export function createCableLabelLayer(map: AMapMapInstance, container: HTMLEleme
     'resize',
   ]
 
+  // 将线路投影为屏幕坐标，以可见线段、节点和已有标签作为避让对象。
   function layout() {
     frame = 0
     if (!entries.length) return
@@ -101,6 +104,7 @@ export function createCableLabelLayer(map: AMapMapInstance, container: HTMLEleme
     entries.forEach(({ index, label }) => {
       const width = label.offsetWidth
       const height = label.offsetHeight
+      // 优先沿较长的可见线段尝试多个锚点，所有候选均冲突时隐藏标签。
       const candidates = segments(paths[index]!)
         .filter((segment) => intersects(segment, viewport))
         .sort(
@@ -148,6 +152,7 @@ export function createCableLabelLayer(map: AMapMapInstance, container: HTMLEleme
     })
   }
 
+  // 拖动和缩放会连续触发事件，每个动画帧只安排一次标签布局。
   function schedule() {
     if (!frame) frame = requestAnimationFrame(layout)
   }

@@ -14,6 +14,7 @@ const props = defineProps<{
 const selectedLineId = ref('')
 const selectedDeviceId = ref('')
 
+// 从同一条线路推导状态、选中节点及关联监测设备，供地图和摘要共用。
 const selectedLine = computed(
   () => props.lines.find((line) => line.id === selectedLineId.value) ?? props.lines[0],
 )
@@ -40,6 +41,7 @@ function selectDevice(deviceId: string) {
   selectedDeviceId.value = deviceId
 }
 
+// 线路或成员变化时修正选中项，避免详情仍指向已移出的设备。
 watch(
   () => props.lines.map((line) => line.id).join('|'),
   () => {

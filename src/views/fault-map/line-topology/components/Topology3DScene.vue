@@ -59,6 +59,7 @@ function statusColor(status: TopologyDevice['status']) {
   return 0x718797
 }
 
+// 用画布文字生成面向相机的精灵，使线路和设备名称可在三维场景中阅读。
 function makeTextSprite(text: string, color: string, scale = 1) {
   const canvas = document.createElement('canvas')
   canvas.width = 512
@@ -94,6 +95,7 @@ function makeTextSprite(text: string, color: string, scale = 1) {
   return sprite
 }
 
+// 重建拓扑前释放旧几何体、材质和纹理，并清空拾取与动画对象。
 function disposeMaterial(material: THREE.Material) {
   const materialWithMaps = material as THREE.Material & Record<string, unknown>
   Object.values(materialWithMaps).forEach((value) => {
@@ -119,6 +121,7 @@ function clearContent() {
   flowPulses.length = 0
 }
 
+// 各线路占用独立深度，节点按序沿曲线排列，单节点也保留可见线段。
 function buildSceneContent() {
   if (!contentGroup) return
   clearContent()
@@ -146,6 +149,7 @@ function buildSceneContent() {
       points.push(onlyPoint.clone().add(new THREE.Vector3(2.2, 0, 0)))
     }
 
+    // 由线路状态决定线管材质、虚实线与选中描边。
     const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.22)
     const { color, dashed } = cableLineStyles[line.status]
     const tubeMaterial = new THREE.MeshStandardMaterial({
@@ -182,9 +186,9 @@ function buildSceneContent() {
     contentGroup!.add(cable)
     pickableObjects.push(cable)
 
+    // 将线路名称放在起点上方，与首个设备的标签错开。
     const shortName = line.name.length > 18 ? `${line.name.slice(0, 18)}…` : line.name
     const lineLabel = makeTextSprite(`${shortName} · ${line.statusLabel}`, color, 1.05)
-    // 线路标签与首个设备标签使用不同的高度和水平锚点，避免默认视角下互相遮挡。
     lineLabel.position.copy(points[0]!).add(new THREE.Vector3(-0.45, 3.4, 0))
     if (lineLabel.material instanceof THREE.SpriteMaterial) {
       lineLabel.material.opacity = isDimmed ? 0.18 : 0.95
@@ -205,6 +209,7 @@ function buildSceneContent() {
       }
     }
 
+    // 给节点模型记录设备和所属线路，使射线命中子物体也能还原业务对象。
     line.devices.forEach((device, deviceIndex) => {
       const position =
         points[Math.min(line.devices.length === 1 ? 1 : deviceIndex, points.length - 1)]!
@@ -271,10 +276,10 @@ function buildSceneContent() {
   })
 }
 
+// 重置相机前先消除上一次轨道拖动的惯性，使标准视角可重复。
 function frameScene() {
   if (!contentGroup || !camera || !controls) return
   const dampingEnabled = controls.enableDamping
-  // 先在无阻尼状态下结算并清空上一轮拖动的惯性量，再写入新的标准视角。
   controls.enableDamping = false
   controls.update()
   const bounds = new THREE.Box3().setFromObject(contentGroup)
@@ -291,6 +296,7 @@ function frameScene() {
   controls.enableDamping = dampingEnabled
 }
 
+// 从命中的网格向父级查找设备或线路，区分悬停提示和点击选取。
 function findPick(object: THREE.Object3D | null): PickResult | undefined {
   let current = object
   while (current && current !== scene) {
@@ -361,6 +367,7 @@ function createOrbitControls() {
   controls.screenSpacePanning = true
 }
 
+// 按动画时间推进线路光点，页面可见时更新视图。
 function animate(time: number) {
   animationFrame = requestAnimationFrame(animate)
   if (!renderer || !scene || !camera || !isDocumentVisible) return
@@ -379,6 +386,7 @@ function handleVisibilityChange() {
   lastFrameTime = performance.now()
 }
 
+// 挂载后准备渲染器、相机、光照和交互监听，初始化出错时在场景内显示原因。
 onMounted(async () => {
   await nextTick()
   if (!container.value) return
@@ -464,6 +472,7 @@ watch(
   { deep: true },
 )
 
+// 停止绘制并释放控制器、观察器和 GPU 资源，避免反复切换视图后累积。
 onBeforeUnmount(() => {
   cancelAnimationFrame(animationFrame)
   resizeObserver?.disconnect()

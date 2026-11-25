@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TopologyDevice, TopologyLine } from '../types'
 
+// 以选中节点和所属线路为上下文显示参数与连接关系。
 defineProps<{
   line: TopologyLine
   device: TopologyDevice

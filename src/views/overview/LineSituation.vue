@@ -14,6 +14,7 @@ import './overview-layout.css'
 
 const infrastructureStore = useInfrastructureStore()
 const route = useRoute()
+// 优先打开路由参数指定的线路，便于从其他监测页面进入详情。
 const requestedLineId = typeof route.query.line === 'string' ? route.query.line : ''
 const selectedLineId = ref(
   infrastructureStore.lines.some((line) => line.id === requestedLineId)
@@ -21,6 +22,7 @@ const selectedLineId = ref(
     : (infrastructureStore.lines[0]?.id ?? ''),
 )
 
+// 将线路及有序节点整理为态势视图，从设备活动生成状态和异常事件。
 const situationLines = computed<SituationLine[]>(() =>
   infrastructureStore.lines.map((line) => {
     const onlineCount = line.devices.filter((device) => device.state === 'online').length
@@ -80,6 +82,7 @@ const selectedLine = computed(
     situationLines.value[0],
 )
 
+// 从全部线路汇总健康状态，选中项只影响节点、详情与事件面板。
 const lineMetrics = computed<LineMetric[]>(() => {
   const total = situationLines.value.length
   const normal = situationLines.value.filter((line) => line.status === 'normal').length

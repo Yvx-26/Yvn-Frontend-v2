@@ -12,6 +12,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ select: [frame: WaveHistoryFrame]; more: [] }>()
 const list = ref<HTMLElement>()
+// 横向滚动接近末端时通知父页翻页，列表本身只负责浏览和选帧。
 function checkEnd() {
   const el = list.value
   if (
@@ -37,6 +38,7 @@ function wheel(event: WheelEvent) {
   )
 }
 defineExpose({ scrollHistory })
+// 历史卡片优先显示校验结果，再展示该帧对应的故障说明。
 function fault(frame: WaveHistoryFrame) {
   if (!frame.frame_valid) return '帧无效'
   return (

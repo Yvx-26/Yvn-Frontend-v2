@@ -7,6 +7,7 @@ defineProps<{
   selectedLineId: string
 }>()
 
+// 选择单条线路时传出线路对象，选择全部线路时传出空值。
 const emit = defineEmits<{
   select: [line: TopologyLine | null]
 }>()

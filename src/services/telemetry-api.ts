@@ -1,5 +1,6 @@
 import { apiRequest } from './http'
 
+// 总览、设备和地图分别接收计数、波形活动和定位记录。
 export interface DashboardSummary {
   device_total: number
   wave_today: number
@@ -28,6 +29,7 @@ export interface DashboardMapPoint {
   age_seconds: number | null
 }
 
+// 各相间最近一次判定独立于当前显示的波形帧。
 export interface PhaseLatestState {
   frame_id: number | null
   created_at: string | null
@@ -65,6 +67,7 @@ export interface InterphaseFaultResult {
   distance_raw: number
 }
 
+// 运行态势接口同时返回汇总指标、时段趋势、线路流量及近期记录。
 export interface OperationDashboard {
   wave_today: number
   average_interval_seconds: number
@@ -93,6 +96,7 @@ export function fetchDashboardMap(signal?: AbortSignal) {
   return apiRequest<DashboardMapPoint[]>('/api/dashboard/map', { signal })
 }
 
+// 可用相间限定实时查询，也可同时请求其他相间的最新状态。
 export function fetchLatestWaveform(
   imei: string,
   phasePair?: string | null,
@@ -117,6 +121,7 @@ export interface WaveHistoryFrame {
   fault_distance_m: number | null
 }
 
+// 以页末帧号向前翻阅相间历史，选中记录后再按编号读取波形。
 export function fetchWaveHistory(
   imei: string,
   phase: string,

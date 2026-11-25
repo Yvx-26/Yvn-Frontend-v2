@@ -10,6 +10,7 @@ const props = defineProps<{
   relationText: string
 }>()
 
+// 以 4000 点为完整帧，结合校验状态解释当前相间的故障类型与距离。
 const pointCount = computed(() => props.runtime.waveformSamples.length)
 const completeness = computed(() => Math.min(100, Math.round((pointCount.value / 4000) * 100)))
 const faultTypeText = computed(

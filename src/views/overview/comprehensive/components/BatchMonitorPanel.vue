@@ -14,6 +14,7 @@ const chartMargin = { top: 12, right: 12, bottom: 12, left: 12 }
 const plotWidth = chartWidth - chartMargin.left - chartMargin.right
 const plotHeight = chartHeight - chartMargin.top - chartMargin.bottom
 
+// 将零线纳入纵轴并为峰谷留出余量，便于比较单帧的正负幅值。
 const yBounds = computed(() => {
   if (props.batch.samples.length === 0) return { min: -1, max: 1 }
   const sourceMin = Math.min(props.batch.min, 0)
@@ -33,6 +34,7 @@ const verticalGrid = Array.from({ length: 5 }, (_, index) => ({
   x: chartMargin.left + (index / 4) * plotWidth,
 }))
 
+// 将无符号采样字节转成有符号幅值，按点序绘成最新帧曲线。
 const tracePath = computed(() => {
   const samples = props.batch.samples
   if (samples.length === 0) return ''

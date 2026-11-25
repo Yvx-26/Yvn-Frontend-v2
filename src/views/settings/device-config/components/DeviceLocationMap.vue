@@ -18,6 +18,7 @@ const props = defineProps<{
 const mapContainer = ref<HTMLElement>()
 const isLoading = ref(true)
 const loadError = ref('')
+// 纯监测设备可使用关联定位节点的坐标，其余设备使用自身位置。
 const locationSource = computed(() => props.locationDevice ?? props.device)
 const overlays: AMapOverlay[] = []
 let map: AMapMapInstance | undefined
@@ -47,6 +48,7 @@ function clearMap() {
   overlays.splice(0)
 }
 
+// 等待 SDK 时记录当前初始化序号，快速切换设备不会显示上一个标记。
 async function initializeMap() {
   const currentInitializationId = ++initializationId
   clearMap()
@@ -120,6 +122,7 @@ function focusLocation() {
   map?.setZoomAndCenter(14, locationSource.value.coordinate)
 }
 
+// 坐标来源或位置变化时重建标记，关闭面板时使尚未完成的初始化失效。
 watch(mapSignature, initializeMap)
 onMounted(initializeMap)
 onBeforeUnmount(() => {

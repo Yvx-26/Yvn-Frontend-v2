@@ -7,6 +7,7 @@ const props = defineProps<{
   isLive: boolean
 }>()
 
+// 优先提示校验错误，其次区分等帧、暂停和接收状态，以 4000 点判定完整帧。
 const frameState = computed(() => {
   if (props.runtime.frameError) return props.runtime.frameError
   if (props.runtime.pointCount === 0) return '等待监测数据'

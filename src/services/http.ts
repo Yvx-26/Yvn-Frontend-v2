@@ -10,6 +10,7 @@ export class ApiError extends Error {
   }
 }
 
+// 将调用方的取消信号与五秒超时合并，让轮询、切页和超时都能中止请求。
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController()
   const externalSignal = init?.signal
@@ -26,6 +27,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     })
     recordConnection(path, response.status < 500)
 
+    // 从 FastAPI 的字符串或字段校验详情中提取可展示的错误信息。
     if (!response.ok) {
       const payload = (await response.json().catch(() => null)) as { detail?: unknown } | null
       const detail = payload?.detail
@@ -41,6 +43,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     }
     return (await response.json()) as T
   } catch (error) {
+    // 区分主动取消、超时和服务错误，更新连接状态供布局显示。
     if (externalSignal?.aborted) throw new DOMException('请求已取消', 'AbortError')
     if (error instanceof ApiError) throw error
     recordConnection(path, false)

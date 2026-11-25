@@ -2,6 +2,7 @@ import type { ManagedDevice, ManagedLine } from '../infrastructure/types'
 import { deviceStateLabels, hasCoordinate } from '../infrastructure/helpers'
 import type { CableLine, CableLineState, CableLineStatus } from './types'
 
+// 地图、图例和拓扑共用线路颜色与虚实线约定。
 export const cableLineStyles = {
   normal: { label: '运行正常', color: '#22c55e', dashed: false },
   warning: { label: '通信预警', color: '#f5a623', dashed: false },
@@ -12,6 +13,7 @@ export const cableLineStyles = {
 export const activeCableStatuses = ['normal', 'warning', 'draft'] as const
 export const cableSelectionOutline = '#dcebf3'
 
+// 合并线路节点和设备档案，依据启用状态、上报记录及在线情况判断线路状态。
 export function resolveCableLineState(line: ManagedLine, inventory: ManagedDevice[]): CableLineState {
   const byId = new Map<string, ManagedDevice>(line.devices.map((device) => [device.id, device]))
   for (const device of inventory) {
@@ -41,6 +43,7 @@ export function resolveCableLineState(line: ManagedLine, inventory: ManagedDevic
   return { status: 'normal', statusLabel: cableLineStyles.normal.label, statusDetail: '已启用的监测设备均在线' }
 }
 
+// 把有坐标的节点按线路顺序转换为可绘制的路径，同时带上状态说明。
 export function toCableLines(lines: ManagedLine[], inventory: ManagedDevice[] = []): CableLine[] {
   return lines
     .map((line): CableLine => {

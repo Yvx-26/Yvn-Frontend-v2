@@ -41,6 +41,7 @@ export const useInfrastructureStore = defineStore('infrastructure', () => {
   let inventoryAt = 0
   let inventoryRevision = 0
 
+  // 用最新设备档案刷新线路节点，同时保留节点顺序并重算长度。
   function syncLineDevices() {
     const byId = new Map(devices.value.map((device) => [device.id, device]))
     lines.value.forEach((line) => {
@@ -51,6 +52,7 @@ export const useInfrastructureStore = defineStore('infrastructure', () => {
     })
   }
 
+  // 设备改绑或更换类别后，移除指向失效目标的定位关系。
   function repairLocatorLinks() {
     const byId = new Map(devices.value.map((device) => [device.id, device]))
     devices.value.forEach((device) => {
@@ -67,6 +69,7 @@ export const useInfrastructureStore = defineStore('infrastructure', () => {
     })
   }
 
+  // 按设备类别选择波形或定位来源，将查询以来的时间补入上报间隔。
   function activity(device: ManagedDevice) {
     const sources =
       device.category === 'locator'
@@ -102,6 +105,7 @@ export const useInfrastructureStore = defineStore('infrastructure', () => {
     return device ? (activity(device)?.at ?? '') : ''
   }
 
+  // 分别缓存波形活动和定位活动，两类上报可以独立刷新在线状态。
   function applyRuntimeStatus(items: DashboardDevice[]) {
     runtimeDevices.value = items
     items.forEach((item) =>
@@ -135,6 +139,7 @@ export const useInfrastructureStore = defineStore('infrastructure', () => {
     applyActivity()
   }
 
+  // 共享在途的初始化请求，并用版本号防止较早的快照覆盖已保存的修改。
   async function initialize(signal?: AbortSignal) {
     if (initializePromise) return initializePromise
     const revision = ++inventoryRevision
@@ -163,6 +168,7 @@ export const useInfrastructureStore = defineStore('infrastructure', () => {
     return initializePromise
   }
 
+  // 定期补读档案，波形与定位各自应用成功结果，单个接口失败仍保留另一侧数据。
   async function refreshRuntime(signal: AbortSignal) {
     if (!initialized.value || (!saving.value && Date.now() - inventoryAt >= 30000))
       await initialize(signal)
@@ -180,14 +186,15 @@ export const useInfrastructureStore = defineStore('infrastructure', () => {
 
   async function reloadAfterSave() {
     try {
-      // A pre-save read may still be settling; its revision is invalidated by the save.
+      // 等待保存前的旧读取退出，再发起一次可应用的新快照请求。
       if (initializePromise) await initializePromise.catch(() => undefined)
       await initialize()
     } catch {
-      /* The successful write remains applied locally; retry inventory on the next poll. */
+      // 本地已应用保存结果，资料刷新失败时由后续轮询补齐。
     }
   }
 
+  // 线路保存后同步节点归属，处理被移出线路的设备及线路改号。
   async function saveLine(line: ManagedLine, previousId?: string) {
     if (lines.value.some((item) => item.id === line.id && item.id !== previousId))
       throw new Error('线路编号已存在')
@@ -224,6 +231,7 @@ export const useInfrastructureStore = defineStore('infrastructure', () => {
     }
   }
 
+  // 设备保存后同步引用旧编号的定位关系，以及新旧线路中的节点顺序。
   async function saveDevice(device: ManagedDevice, previousId?: string) {
     if (devices.value.some((item) => item.id === device.id && item.id !== previousId))
       throw new Error('设备编号已存在')

@@ -41,6 +41,7 @@ const selectedDevice = computed(() => {
   const line = props.lines.find((line) => line.id === selectedLineId.value && props.statusVisibility[line.status])
   return line?.devices.find((device) => device.id === selectedDeviceId.value)
 })
+// 分组保存覆盖物引用，使线路、节点、故障区域能单独显示和调节透明度。
 const deviceOverlays = new Map<string, AMapOverlay[]>()
 const faultOverlays = new Map<string, AMapOverlay>()
 const warningAreaOverlays = new Map<string, AMapOverlay>()
@@ -70,6 +71,7 @@ function setOverlayVisible(overlay: AMapOverlay | undefined, visible: boolean) {
   else overlay.hide()
 }
 
+// 卫星底图需要单独的图层实例，切换到普通样式时同步移除。
 function applyBaseMap() {
   if (!map || !AMapApi) return
 
@@ -88,6 +90,7 @@ function applyBaseMap() {
   map.setMapStyle(props.baseMap === 'dark' ? 'amap://styles/darkblue' : 'amap://styles/normal')
 }
 
+// 将业务图层开关与线路状态筛选叠加，再统一刷新透明度和标签。
 function applyLayerState() {
   if (!map) return
   const opacity = props.overlayOpacity / 100
@@ -134,6 +137,7 @@ function applyLayerState() {
   )
 }
 
+// 按线路生成可选中的折线、节点和故障覆盖物，为后续显隐保留引用。
 function createLineLayers(AMap: AMapNamespace, line: CableLine) {
   const orderedDevices = line.devices.slice().sort((left, right) => left.sequence - right.sequence)
   const path = orderedDevices.map((device) => device.coordinate)
@@ -217,6 +221,7 @@ function createLineLayers(AMap: AMapNamespace, line: CableLine) {
   ].filter((overlay): overlay is AMapOverlay => Boolean(overlay))
 }
 
+// 等待 SDK 加载后建立地图，组件已离开时跳过异步初始化。
 async function initializeMap() {
   if (!mapContainer.value) return
   isLoading.value = true
@@ -256,6 +261,7 @@ async function initializeMap() {
   }
 }
 
+// 资料变化时清理旧图形并重建，再重新应用当前用户的图层设置。
 function rebuildLayers() {
   if (!map || !AMapApi) return
   const previous = [

@@ -20,6 +20,7 @@ import './device-config/device-config.css'
 
 const infrastructureStore = useInfrastructureStore()
 const initialDevice = infrastructureStore.devices[0]
+// 选中项、原编号与编辑草稿分别保存，改号或取消编辑时仍能找到原档案。
 const selectedDeviceId = ref(initialDevice?.id ?? '')
 const editingOriginalId = ref(initialDevice?.id ?? '')
 const draft = ref<ManagedDevice>(initialDevice ? cloneDevice(initialDevice) : createDeviceDraft())
@@ -36,6 +37,7 @@ const selectedLine = computed(() =>
   infrastructureStore.lines.find((line) => line.id === draft.value.lineId),
 )
 
+// 实时状态取自已保存设备，纯监测设备的位置可由关联定位节点提供。
 const statusDevice = computed(() => {
   const saved = infrastructureStore.devices.find((device) => device.id === editingOriginalId.value)
   if (!saved) return draft.value
@@ -52,6 +54,7 @@ const locationDevice = computed(() => {
   )
 })
 
+// 保存前校验编号、坐标、离线阈值和设备类别要求的关联关系。
 const duplicateId = computed(() =>
   infrastructureStore.devices.some(
     (device) => device.id === draft.value.id && device.id !== editingOriginalId.value,
@@ -95,6 +98,7 @@ const validationText = computed(() => {
   return '设备配置完整，可保存并用于线路定位与实时监测'
 })
 
+// 切换设备时复制档案到草稿，新建与撤销也从已保存状态重新开始。
 function loadDevice(device: ManagedDevice) {
   saveError.value = ''
   selectedDeviceId.value = device.id
@@ -132,6 +136,7 @@ function cancelChanges() {
   }
 }
 
+// 以原编号保存草稿，成功后切换到后端确认的设备。
 async function saveChanges() {
   if (!isComplete.value || isSaving.value) return
   isSaving.value = true
@@ -149,6 +154,7 @@ async function saveChanges() {
   }
 }
 
+// 按设备类别查询波形或定位活动，依据后端观测到的在线状态给出连接结果。
 async function testConnection() {
   testController?.abort()
   const controller = new AbortController()
@@ -196,6 +202,7 @@ function showSaveMessage() {
   toastTimer = window.setTimeout(() => (saveMessageVisible.value = false), 1800)
 }
 
+// 更换关联定位设备时复制其坐标，保持监测设备草稿的位置一致。
 watch(
   () => draft.value.linkedLocatorId,
   (deviceId) => {
@@ -205,6 +212,7 @@ watch(
   },
 )
 
+// 网络参数或设备身份变化后撤销旧检查结果，需要按新配置重新检查。
 watch(
   () => [draft.value.id, draft.value.category, JSON.stringify(draft.value.network)],
   () => {

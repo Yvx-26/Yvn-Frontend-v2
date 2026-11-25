@@ -1,6 +1,6 @@
 import { computed, shallowReactive } from 'vue'
 
-// Each endpoint retains its health so one successful request cannot hide another failure.
+// 按接口路径记录近期可用性，避免单个成功响应掩盖其他接口故障。
 const endpoints = shallowReactive(new Map<string, { healthy: boolean; at: number }>())
 export const backendConnected = computed(
   () => endpoints.size > 0 && [...endpoints.values()].every((item) => item.healthy),

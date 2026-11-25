@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SituationLine } from '../types'
 
+// 只展示当前线路携带的事件，切换线路后列表随之更新。
 defineProps<{
   line: SituationLine
 }>()

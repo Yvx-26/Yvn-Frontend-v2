@@ -35,6 +35,7 @@ let map: AMapMapInstance | undefined
 let AMapApi: AMapNamespace | undefined
 let initializationId = 0
 
+// 按节点顺序生成路径，签名变化时才需要重建线路地图。
 const orderedDevices = computed(() =>
   props.line.devices.filter((device) => hasCoordinate(device.coordinate)).sort((left, right) => left.sequence - right.sequence),
 )
@@ -65,6 +66,7 @@ function clearMap() {
   routeLine = undefined
 }
 
+// 当前节点、线路样式和标记文字可分别更新，避免每次轮询都重新加载底图。
 function syncSelectedDevice() {
   markerElements.forEach((element, deviceId) => {
     element.classList.toggle('is-selected', deviceId === props.selectedDeviceId)
@@ -91,6 +93,7 @@ function syncLineState() {
   }])
 }
 
+// 等待 SDK 后核对初始化序号，避免旧线路的异步任务覆盖新地图。
 async function initializeMap() {
   const currentInitializationId = ++initializationId
   clearMap()
@@ -161,6 +164,7 @@ function focusLine() {
   if (overlays.length) map?.setFitView(overlays, false, [65, 85, 65, 85])
 }
 
+// 把路径变化与单纯选中、状态变化分开监听，卸载时销毁地图资源。
 watch(lineSignature, initializeMap)
 watch(() => props.selectedDeviceId, syncSelectedDevice)
 watch(() => props.line.devices, syncMarkers, { deep: true })

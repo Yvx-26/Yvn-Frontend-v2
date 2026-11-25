@@ -10,6 +10,7 @@ const emit = defineEmits<{
   select: [line: SituationLine]
 }>()
 
+// 按线路统计在线节点，帮助用户在切换详情前比较各线路的运行情况。
 function onlineNodeCount(line: SituationLine) {
   return line.nodes.filter((node) => node.status !== 'offline').length
 }

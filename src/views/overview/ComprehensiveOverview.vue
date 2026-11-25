@@ -24,6 +24,7 @@ import './comprehensive/overview.css'
 import './overview-layout.css'
 
 const infrastructureStore = useInfrastructureStore()
+// 指标卡预先固定展示顺序，轮询响应只更新各项读数。
 const overviewMetrics = ref<OverviewMetric[]>([
   {
     id: 'online-devices',
@@ -72,11 +73,13 @@ const emptyLatestBatch: MonitoringFrame = {
   max: 0,
   error: '',
 }
+// 返回总览时先显示缓存的最近波形，随后随轮询更新。
 const latestBatch = shallowRef<MonitoringFrame>(
   overviewRuntimeCache.latestBatch ?? emptyLatestBatch,
 )
 usePolling(refreshOverview)
 
+// 并行取得平台计数和设备上报情况，为指标卡和设备列表生成同一轮摘要。
 async function refreshOverview(signal: AbortSignal) {
   const [summary, devices] = await Promise.all([
     fetchDashboardSummary(signal),
@@ -136,6 +139,7 @@ async function refreshOverview(signal: AbortSignal) {
     }
   })
 
+  // 从最近上报的设备取一帧预览，设备和帧号都相同时复用现有曲线。
   const latestDevice = devices[0]
   if (latestDevice) {
     const frame = await fetchLatestWaveform(latestDevice.imei, null, signal)

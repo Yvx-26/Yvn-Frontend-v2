@@ -11,6 +11,7 @@ const props = defineProps<{
   isLive: boolean
 }>()
 
+// 随最近的延迟样本调整纵轴，把通信时延绘制成折线和填充区域。
 const maxLatency = computed(() => Math.max(40, ...props.runtime.latencyHistory) * 1.15)
 
 const chartPoints = computed(() =>
@@ -31,6 +32,7 @@ const areaPath = computed(() => `${linePath.value} L 500 176 L 45 176 Z`)
 const lastPoint = computed(
   () => chartPoints.value[chartPoints.value.length - 1] ?? { x: 500, y: 120 },
 )
+// 监测终端显示波形统计，纯定位设备改为展示位置和关联设备。
 const isLocator = computed(() => props.device.category === 'locator')
 const infrastructureStore = useInfrastructureStore()
 const linkedDeviceText = computed(() =>

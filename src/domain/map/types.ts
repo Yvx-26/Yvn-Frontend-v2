@@ -9,6 +9,7 @@ export interface CableLineState {
   statusDetail: string
 }
 
+// 地图节点和故障位置分别携带详情面板需要的设备或事件信息。
 export interface PositioningDevice {
   id: string
   name: string
@@ -40,6 +41,7 @@ export interface CableLine extends CableLineState {
   fault?: LocatedFault
 }
 
+// 用 kind 区分用户选中的地图对象，使点击结果能定位到对应线路。
 export type MapSelection =
   | {
       kind: 'fault'

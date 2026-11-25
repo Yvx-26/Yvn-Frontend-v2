@@ -1,5 +1,6 @@
 import type { BaseMapOption, LayerItem } from './types'
 
+// 底图选项与业务覆盖物的名称、图标集中供图层控制面板使用。
 export const baseMapOptions: BaseMapOption[] = [
   { id: 'standard', label: '标准' },
   { id: 'dark', label: '深色' },

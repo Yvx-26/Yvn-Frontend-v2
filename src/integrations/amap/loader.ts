@@ -2,6 +2,7 @@ import type { AMapNamespace } from './types'
 
 let loaderPromise: Promise<AMapNamespace> | undefined
 
+// 各地图共享一次 SDK 加载请求，失败后清除缓存以允许页面重试。
 export function loadAmap(key: string, securityCode: string): Promise<AMapNamespace> {
   if (window.AMap) return Promise.resolve(window.AMap)
   if (!key) return Promise.reject(new Error('尚未配置高德地图 Key'))

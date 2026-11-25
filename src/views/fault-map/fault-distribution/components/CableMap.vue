@@ -50,6 +50,7 @@ function createFaultContent(fault: LocatedFault) {
   return marker
 }
 
+// 为一条线路分别创建路径、设备点及可用的故障标记，并关联点击事件。
 function createLineOverlays(AMap: AMapNamespace, line: CableLine) {
   const path = line.devices.slice().sort((a, b) => a.sequence - b.sequence).map((device) => device.coordinate)
   if (path.length >= 2) {
@@ -106,6 +107,7 @@ function updateLineLabels() {
   })))
 }
 
+// 切换线路时更新描边和视野，将地图焦点移到当前线路。
 function focusSelectedLine() {
   if (!map) return
   updateLineLabels()
@@ -144,6 +146,7 @@ function focusAllLines() {
   map.setFitView(overlays, false, [90, 80, 90, 310])
 }
 
+// SDK 加载完成后创建底图，检查组件是否仍挂载再继续绘制。
 async function initializeMap() {
   if (!mapContainer.value) return
   isLoading.value = true
@@ -182,6 +185,7 @@ async function initializeMap() {
   }
 }
 
+// 线路资料更新时替换覆盖物和标签，保留现有地图实例。
 function updateOverlays() {
   if (!map || !mapApi) return
   const previous = [

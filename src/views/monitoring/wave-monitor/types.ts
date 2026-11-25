@@ -10,6 +10,7 @@ export interface WaveMonitorEvent {
   time: string
 }
 
+// 同一运行对象保存当前波形、帧校验结果和各相间的最新状态，供主图和详情共用。
 export interface WaveMonitorRuntime {
   batchId: string
   receiveTime: string

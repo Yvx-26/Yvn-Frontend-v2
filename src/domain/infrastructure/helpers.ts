@@ -2,12 +2,14 @@ import type { DeviceConfiguration, ManagedDevice, ManagedLine } from './types'
 
 export const defaultOfflineThresholdSeconds = 90
 
+// 离线阈值以正整数秒计，未填或无效的值交由调用方处理。
 export function parseOfflineThreshold(value: string) {
   const text = String(value ?? '').trim()
   const seconds = Number(text)
   return /^\d+$/.test(text) && Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined
 }
 
+// 从档案中提取设备 PUT 请求需要的配置，避免保存表单时提交旧的运行状态。
 export function deviceConfiguration(device: ManagedDevice): DeviceConfiguration {
   const value = cloneDevice(device)
   return {
@@ -25,8 +27,8 @@ export function deviceConfiguration(device: ManagedDevice): DeviceConfiguration 
   }
 }
 
+// 复制设备时按接口字段重建对象，避免将线路节点的 sequence 带入设备保存请求。
 export function cloneDevice(device: ManagedDevice): ManagedDevice {
-  // Pick the API fields explicitly: BoundLineDevice.sequence must never enter a device PUT.
   return JSON.parse(
     JSON.stringify({
       id: device.id,
@@ -69,6 +71,7 @@ export function cloneLine(line: ManagedLine): ManagedLine {
   }
 }
 
+// 从指定前缀的编号中找到首个空位，为新档案建议默认编号。
 export function nextAvailableId(prefix: string, ids: string[]) {
   const existing = new Set(ids)
   let index = 1
@@ -76,6 +79,7 @@ export function nextAvailableId(prefix: string, ids: string[]) {
   return `${prefix}-${String(index).padStart(2, '0')}`
 }
 
+// 新建时以定位终端为起点，切换到具备监测能力的类别后再补采集参数。
 export function createDeviceDraft(id = '', lineId = ''): ManagedDevice {
   return {
     id,
@@ -133,6 +137,7 @@ export function createAcquisitionConfig(): NonNullable<ManagedDevice['acquisitio
   }
 }
 
+// 根据设备的监测或定位角色，生成关联设备说明。
 export function linkedMonitorText(device: ManagedDevice, devices: ManagedDevice[]) {
   if (device.category === 'monitor') return `关联定位设备 ${device.linkedLocatorId || '--'}`
   if (device.category === 'integrated') return '监测与定位功能一体化'
@@ -144,6 +149,7 @@ export function linkedMonitorText(device: ManagedDevice, devices: ManagedDevice[
 
 export const deviceStateLabels = { online: '在线', warning: '数据异常', offline: '离线' } as const
 
+// 同时检查经纬度范围与未配置时的零点标记，供地图和表单共用。
 export function hasCoordinate(coordinate: [number, number]) {
   const [lng, lat] = coordinate
   return (

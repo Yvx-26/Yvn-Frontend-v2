@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { OperationRecord } from '../types'
 
+// 按父页给定的次序展示近期上报记录，保留时间和设备信息。
 defineProps<{
   records: OperationRecord[]
 }>()

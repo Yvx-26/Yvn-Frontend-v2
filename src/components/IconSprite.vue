@@ -1,5 +1,6 @@
 <template>
   <svg class="icon-sprite" aria-hidden="true">
+    <!-- 布局与各业务模块通过 symbol 的 id 引用同一套图标。 -->
     <symbol id="icon-route" viewBox="0 0 24 24">
       <circle cx="5" cy="18" r="2" />
       <circle cx="19" cy="6" r="2" />
@@ -25,7 +26,6 @@
       <path d="M3 3v5h5M12 7v5l3 2" />
     </symbol>
 
-    <!-- 首页总览 -->
     <symbol id="icon-overview-grid" viewBox="0 0 24 24">
       <rect x="3" y="3" width="8" height="8" rx="2" />
       <rect x="14" y="3" width="7" height="5" rx="1.5" />
@@ -53,7 +53,6 @@
       <path d="M12 2v2M4.2 5.2l1.4 1.4M19.8 5.2l-1.4 1.4M2 11h2M20 11h2" />
     </symbol>
 
-    <!-- 实时监测 -->
     <symbol id="icon-line-monitor" viewBox="0 0 24 24">
       <circle cx="4" cy="17" r="2" />
       <circle cx="20" cy="7" r="2" />
@@ -78,7 +77,6 @@
       <circle cx="12" cy="20" r="1" />
     </symbol>
 
-    <!-- 故障地图 -->
     <symbol id="icon-map-points" viewBox="0 0 24 24">
       <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" />
       <path d="M9 3v15M15 6v15" />
@@ -105,7 +103,6 @@
       <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
     </symbol>
 
-    <!-- 智能解析 -->
     <symbol id="icon-wave-search" viewBox="0 0 24 24">
       <path d="M2 10h3l2-5 3 10 2-7 2 4" />
       <circle cx="17" cy="16" r="4" />
@@ -128,7 +125,6 @@
       <path d="M17 15v2l1.5 1" />
     </symbol>
 
-    <!-- 预警中心 -->
     <symbol id="icon-bell-alert" viewBox="0 0 24 24">
       <path d="M17 9a5 5 0 0 0-10 0c0 6-3 6-3 8h14" />
       <path d="M10 21h4M20 4v4M20 11h.01" />
@@ -149,7 +145,6 @@
       <path d="M7 9h10M7 13h6" />
     </symbol>
 
-    <!-- 统计报表 -->
     <symbol id="icon-bar-chart" viewBox="0 0 24 24">
       <path d="M4 21V10h4v11M10 21V4h4v17M16 21v-7h4v7M2 21h20" />
     </symbol>
@@ -169,7 +164,6 @@
       <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />
     </symbol>
 
-    <!-- 系统设置 -->
     <symbol id="icon-users" viewBox="0 0 24 24">
       <circle cx="9" cy="8" r="4" />
       <path d="M2 21v-2a6 6 0 0 1 12 0v2M16 4a4 4 0 0 1 0 8M17 15a6 6 0 0 1 5 6" />

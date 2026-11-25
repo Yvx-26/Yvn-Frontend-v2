@@ -6,6 +6,7 @@ const props = defineProps<{
   points: TrendPoint[]
 }>()
 
+// 以最近的统计点显示当前在线率，序列中的读数用于绘制比例柱。
 const currentRate = computed(() => props.points[props.points.length - 1]?.value ?? 0)
 </script>
 

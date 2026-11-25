@@ -25,6 +25,7 @@ const planeSize = computed(() => {
   }
 })
 
+// 先按序排列主干节点，再以父节点为基准定位分支。
 const nodeLayouts = computed<TopologyNodeLayout[]>(() =>
   props.lines.flatMap((line, lineIndex) => {
     const mainDevices = line.devices
@@ -52,6 +53,7 @@ const nodeLayouts = computed<TopologyNodeLayout[]>(() =>
   }),
 )
 
+// 从布局结果生成主干与支线，单节点线路也分配可见的主干长度。
 const lineLayouts = computed(() =>
   props.lines.map((line, lineIndex) => {
     const mainNodes = nodeLayouts.value.filter(
@@ -90,6 +92,7 @@ function nodeStyle(layout: TopologyNodeLayout) {
   }
 }
 
+// 将故障区间的起止设备映射为画布上的高亮路径。
 function faultPath(line: TopologyLine) {
   if (!line.faultSegment) return ''
   const from = nodeLayouts.value.find(

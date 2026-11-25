@@ -24,6 +24,7 @@ const selectedDevice = computed(
     situationDevices.value[0],
 )
 
+// 用当前设备集合计算总量、在线和采样完整性等汇总指标。
 const deviceMetrics = computed<DeviceMetric[]>(() => {
   const total = situationDevices.value.length
   const online = situationDevices.value.filter((device) => device.status === 'online').length
@@ -66,6 +67,7 @@ const deviceMetrics = computed<DeviceMetric[]>(() => {
   ]
 })
 
+// 分别读取各设备最近一帧，单台读帧失败时仍保留其状态和其他设备的数据。
 async function refreshDevices(signal: AbortSignal) {
   const statuses = await fetchDashboardDevices(signal)
   signal.throwIfAborted()

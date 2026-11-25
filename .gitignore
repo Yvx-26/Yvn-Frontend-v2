@@ -1,4 +1,4 @@
-# Logs
+# 排除包管理工具的运行日志。
 logs
 *.log
 npm-debug.log*
@@ -7,19 +7,20 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# 依赖和本机构建产物由安装或构建命令生成。
 node_modules
 .DS_Store
 dist
 dist-ssr
 coverage
 
-# Local environment files may contain API addresses or map credentials.
+# 环境示例随仓库发布，本机地址和凭据单独保存。
 .env
 .env.*
 !.env.example
 *.local
 
-# Editor directories and files
+# 仅共享推荐扩展，其余编辑器状态由开发者本地维护。
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -33,12 +34,9 @@ coverage
 
 .eslintcache
 
-# Cypress
 /cypress/videos/
 /cypress/screenshots/
 
-# Vitest
 __screenshots__/
 
-# Vite
 *.timestamp-*-*.mjs

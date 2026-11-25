@@ -18,6 +18,7 @@ import './map-layers/map-layers.css'
 const infrastructureStore = useInfrastructureStore()
 const cableLines = computed(() => toCableLines(infrastructureStore.lines, infrastructureStore.devices))
 
+// 底图、业务覆盖物和线路状态分别控制，组合后的设置传给地图。
 const baseMap = ref<BaseMapType>('dark')
 const overlayOpacity = ref(85)
 const layerVisibility = reactive<LayerVisibility>({
@@ -35,6 +36,7 @@ const statusVisibility = reactive<StatusVisibility>({
   fault: true,
 })
 
+// 从开关状态推导已显示图层清单，让控制面板和摘要同步。
 const enabledLayerNames = computed(() =>
   layerItems.filter((item) => layerVisibility[item.id]).map((item) => item.label),
 )

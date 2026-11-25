@@ -2,6 +2,7 @@
 import { RouterLink } from 'vue-router'
 import type { OverviewAlarm } from '../types'
 
+// 接收总览的告警条目，列表为空时说明数据接入状态。
 defineProps<{
   alarms: OverviewAlarm[]
 }>()

@@ -7,6 +7,7 @@ defineProps<{
   selectedLineId: string
 }>()
 
+// 将选中的线路对象传给父页，让地图焦点和状态详情同步切换。
 const emit = defineEmits<{
   select: [line: CableLine]
 }>()

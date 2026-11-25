@@ -1,5 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
 
+// 共用平台布局，默认进入综合总览，各业务页面在首次访问对应子路由时加载。
 export const platformRoutes: RouteRecordRaw[] = [
   {
     path: '/',

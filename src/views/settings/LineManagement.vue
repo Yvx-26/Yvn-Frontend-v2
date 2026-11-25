@@ -16,6 +16,7 @@ import LineListPanel from './line-management/components/LineListPanel.vue'
 import './line-management/line-management.css'
 
 const infrastructureStore = useInfrastructureStore()
+// 草稿独立于线路清单，编辑期间保留原编号以支持改号和撤销。
 const selectedLineId = ref(infrastructureStore.lines[0]?.id ?? '')
 const selectedDeviceId = ref(infrastructureStore.lines[0]?.devices[0]?.id ?? '')
 const editingOriginalId = ref(selectedLineId.value)
@@ -32,6 +33,7 @@ const displayedLines = computed(() =>
   isCreating.value ? [...infrastructureStore.lines, draft.value] : infrastructureStore.lines,
 )
 
+// 候选节点限于可定位且未被其他线路占用的设备，排除草稿中已有的节点。
 const availableDevices = computed(() => {
   const boundIds = new Set(draft.value.devices.map((device) => device.id))
   return infrastructureStore.devices.filter(
@@ -91,6 +93,7 @@ function cancelChanges() {
   }
 }
 
+// 根据节点数量确定线路状态，以原编号提交后再采用保存结果。
 async function saveChanges() {
   if (!isComplete.value || isSaving.value) return
   isSaving.value = true
@@ -117,6 +120,7 @@ function showSaveMessage() {
   toastTimer = window.setTimeout(() => (saveMessageVisible.value = false), 1800)
 }
 
+// 绑定、移除或移动节点时同步更新草稿顺序，地图据此绘制路径。
 function bindDevice(deviceId: string) {
   const device = infrastructureStore.devices.find((item) => item.id === deviceId)
   if (!device) return
@@ -143,6 +147,7 @@ function moveDevice(deviceId: string, direction: -1 | 1) {
   draft.value.devices = devices.map((item, itemIndex) => ({ ...item, sequence: itemIndex + 1 }))
 }
 
+// 跟进档案坐标变化，并在节点或顺序变动后重算长度和当前选中节点。
 watch(
   () =>
     infrastructureStore.devices

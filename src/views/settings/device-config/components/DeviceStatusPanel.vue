@@ -19,6 +19,7 @@ const categoryLabels: Record<ManagedDeviceCategory, string> = {
   integrated: '一体机',
 }
 
+// 缺少时延或信号读数时显示空状态，通信信息与定位地图均跟随当前设备。
 const latencyText = computed(() =>
   props.device.latencyMs === null ? '--' : `${props.device.latencyMs} ms`,
 )

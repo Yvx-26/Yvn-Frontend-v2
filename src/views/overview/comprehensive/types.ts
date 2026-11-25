@@ -1,5 +1,6 @@
 export type MetricTone = 'primary' | 'success' | 'warning'
 
+// 总览指标和波形预览分别携带显示所需的读数、单位及帧标识。
 export interface OverviewMetric {
   id: string
   label: string
@@ -19,6 +20,7 @@ export interface MonitoringFrame {
   error: string
 }
 
+// 设备摘要与告警条目分别供右侧状态列表和事件面板使用。
 export interface MonitoredDevice {
   id: string
   name: string

@@ -34,6 +34,7 @@ const stateLabels: Record<ManagedDeviceState, string> = {
   offline: '离线',
 }
 
+// 按类别汇总数量，再结合关键词匹配设备及其所属线路。
 const categoryCounts = computed(() => ({
   all: props.devices.length,
   monitor: props.devices.filter((device) => device.category === 'monitor').length,

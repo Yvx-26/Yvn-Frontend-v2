@@ -5,6 +5,7 @@ export type ManagedDeviceState = 'online' | 'warning' | 'offline'
 export type ManagedDeviceCategory = 'monitor' | 'locator' | 'integrated'
 export type ManagedDeviceProtocol = 'MQTT' | 'TCP' | 'HTTP'
 
+// 将设备网络与采集参数分开建模，定位设备可以没有采集配置。
 export interface DeviceNetworkConfig {
   accessMode: 'ethernet' | 'cellular' | 'fiber'
   protocol: ManagedDeviceProtocol
@@ -28,6 +29,7 @@ export interface DeviceAcquisitionConfig {
   backfillEnabled: boolean
 }
 
+// 设备档案包含所属线路和定位关联，只有在线路节点中才附加顺序。
 export interface ManagedDevice {
   id: string
   name: string
@@ -51,6 +53,7 @@ export interface BoundLineDevice extends ManagedDevice {
   sequence: number
 }
 
+// 设备保存请求只携带配置字段，在线状态、最近上报时间等由运行数据维护。
 export type DeviceConfiguration = Omit<
   ManagedDevice,
   'state' | 'lastSeen' | 'latencyMs' | 'signalDbm' | 'updatedAt'

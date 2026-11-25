@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SituationLineNode } from '../types'
 
+// 逐节点展示设备编号、连接状态、批次完整度和最近上报时间。
 defineProps<{
   nodes: SituationLineNode[]
 }>()

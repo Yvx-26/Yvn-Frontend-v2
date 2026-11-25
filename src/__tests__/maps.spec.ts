@@ -105,7 +105,6 @@ describe('map data and lifecycle', () => {
       await new Promise<number>((resolve) => requestAnimationFrame(resolve))
       expect(vertical!.style.visibility).toBe('visible')
       expect(horizontal!.style.visibility).toBe('visible')
-      // The first right-hand candidate crosses the horizontal cable, so the layout must try another spot.
       expect(vertical!.style.transform).not.toBe('translate(126px, 109px)')
       expect(horizontal!.style.transform).toMatch(/translate\([\d.]+px, (72|126)px\)/)
     } finally {

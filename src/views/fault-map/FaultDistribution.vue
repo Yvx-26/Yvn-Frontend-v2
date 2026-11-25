@@ -12,6 +12,7 @@ import './fault-distribution/fault-distribution.css'
 
 const router = useRouter()
 const infrastructureStore = useInfrastructureStore()
+// 将线路台账转换为可绘制的路径，供地图和筛选列表共用。
 const lines = computed(() => toCableLines(infrastructureStore.lines, infrastructureStore.devices))
 const selectedLineId = ref(lines.value[0]?.id ?? '')
 const selection = ref<MapSelection>(null)
@@ -20,6 +21,7 @@ const selectedLine = computed(
   () => lines.value.find((line) => line.id === selectedLineId.value) ?? lines.value[0],
 )
 
+// 线路清单刷新后校准选中项，使弹出的详情仍对应有效线路。
 watch(lines, (nextLines) => {
   if (!nextLines.some((line) => line.id === selectedLineId.value))
     selectedLineId.value = nextLines[0]?.id ?? ''
@@ -34,6 +36,7 @@ watch(lines, (nextLines) => {
   }
 })
 
+// 切换线路或点击地图对象时同步选中状态，由详情面板承接定位入口。
 function selectLine(line: CableLine) {
   selectedLineId.value = line.id
   selection.value = line.fault ? { kind: 'fault', line, fault: line.fault } : null

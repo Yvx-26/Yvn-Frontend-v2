@@ -11,6 +11,7 @@ import { useInfrastructureStore } from '../stores/infrastructure'
 const route = useRoute()
 const router = useRouter()
 const infrastructureStore = useInfrastructureStore()
+// 在平台布局中轮询基础资料与运行状态，子页面共享同一份设备和线路。
 const { refresh: refreshInfrastructure } = usePolling((signal) =>
   infrastructureStore.refreshRuntime(signal),
 )
@@ -26,6 +27,7 @@ const currentTime = ref(new Date())
 const isFullscreen = ref(false)
 let timer: number | undefined
 
+// 根据当前路由定位顶栏和侧栏，并记住每个模块最后访问的子页。
 const currentTopMenu = computed(
   () =>
     topMenus.find((item) => item.children.some((child) => child.path === route.path)) ??
@@ -72,6 +74,7 @@ function selectSideMenu(path: string) {
   if (path !== route.path) void router.push(path)
 }
 
+// 通知和用户菜单互斥，点击外部区域时关闭弹层。
 function toggleNotice() {
   noticeOpen.value = !noticeOpen.value
   userMenuOpen.value = false
@@ -106,6 +109,7 @@ function syncFullscreenState() {
   isFullscreen.value = Boolean(document.fullscreenElement)
 }
 
+// 挂载时同步时钟和全屏状态，离开布局时释放定时器和全局监听。
 onMounted(() => {
   void fetchDashboardSummary()
     .then((summary) => {
@@ -256,6 +260,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
+      <!-- 基础资料就绪后才挂载业务页，初始化失败时保留重试入口。 -->
       <RouterView v-if="infrastructureStore.initialized" />
       <ModuleState
         v-else

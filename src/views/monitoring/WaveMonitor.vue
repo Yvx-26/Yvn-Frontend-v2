@@ -36,6 +36,7 @@ const historyError = ref('')
 let historyController: AbortController | undefined
 let historyRevision = 0
 
+// 切换设备或相间时废弃旧分页请求，防止上一组历史记录混入新列表。
 function resetHistory() {
   historyRevision += 1
   historyController?.abort()
@@ -45,6 +46,7 @@ function resetHistory() {
   historyLoading.value = false
   historyError.value = ''
 }
+// 用末帧编号继续取更早的记录，只有当前版本的结果可以更新游标。
 async function loadMoreHistory() {
   const device = selectedDeviceId.value,
     phase = selectedPhasePair.value
@@ -90,6 +92,7 @@ const { refresh, error: waveformError } = usePolling(
   () => isLive.value && Boolean(selectedDevice.value),
 )
 
+// 按可监测设备清单维护每台设备的帧状态，支持从总览携带设备编号跳入。
 watch(
   () => monitorDevices.value.map((device) => device.id).join('|'),
   () => {
@@ -123,11 +126,11 @@ watch([selectedDeviceId, selectedPhasePair], () => {
   if (selectedPhasePair.value) void loadMoreHistory()
 })
 
+// 回放前暂停实时轮询，等待停用监听生效后再请求指定帧。
 async function selectHistoryFrame(frame: WaveHistoryFrame) {
   if (frame.CABLE !== selectedPhasePair.value || frame.IMEI !== selectedDeviceId.value) return
   isLive.value = false
   historyFrameId.value = frame.ID
-  // 等待轮询的停用监听完成，再发起可取消的指定帧请求。
   await nextTick()
   void refresh(true)
 }
@@ -138,7 +141,6 @@ function toggleLive() {
   }
   historyFrameId.value = null
   isLive.value = true
-  // 回到最新数据时重新加载列表，使新接收的帧也可供选择。
   resetHistory()
   if (selectedPhasePair.value) void loadMoreHistory()
 }
@@ -150,6 +152,7 @@ function selectDevice(deviceId: string) {
   selectedPhasePair.value = null
   void refresh(true)
 }
+// 相间切换时先清空旧采样和故障结果，避免加载期间混用两帧数据。
 function selectPhasePair(phasePair: string) {
   if (phasePair === selectedPhasePair.value) {
     historyOpen.value = !historyOpen.value
@@ -179,6 +182,7 @@ async function browseHistory(delta: number) {
   await nextTick()
   historyStrip.value?.scrollHistory(delta)
 }
+// 根据实时或回放模式选择查询接口，返回时再核对设备、相间和帧号。
 async function refreshWaveform(signal: AbortSignal) {
   const runtime = currentRuntime.value
   const deviceId = selectedDeviceId.value
@@ -200,7 +204,7 @@ async function refreshWaveform(signal: AbortSignal) {
     throw new Error('该历史帧已不存在，请重新选择')
   if (requestedFrameId !== null && frame.frame_valid !== false && frame.phase_pair !== phase)
     throw new Error('历史帧的相间与当前选择不符')
-  // 其他相间可能更新，而当前选中相间的波形帧没有变化。
+  // 先更新各相间的新状态，再按帧号去重，当前波形不变时仍可反映其他相间变化。
   if (requestedFrameId === null) runtime.phaseStates = frame.phase_states ?? {}
   if (frame.frame_id === runtime.frameId && frame.frame_id !== null) return
   runtime.frameId = frame.frame_id

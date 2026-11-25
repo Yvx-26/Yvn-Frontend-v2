@@ -7,6 +7,7 @@ defineProps<{
   selectedLineId: string
 }>()
 
+// 每行显示线路状态与在线节点数，选中线路后由父页加载对应监测数据。
 const emit = defineEmits<{
   select: [lineId: string]
 }>()

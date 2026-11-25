@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SituationDevice } from '../types'
 
+// 读取选中设备的连接率、延迟和质量序列，按百分比绘制信号柱。
 defineProps<{
   device: SituationDevice
 }>()

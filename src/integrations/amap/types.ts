@@ -1,5 +1,6 @@
 export type Coordinate = [number, number]
 
+// 只声明本项目实际调用的覆盖物、地图实例和 SDK 构造方法。
 export interface AMapOverlay {
   on(eventName: string, handler: () => void): void
   setOptions(options: Record<string, unknown>): void

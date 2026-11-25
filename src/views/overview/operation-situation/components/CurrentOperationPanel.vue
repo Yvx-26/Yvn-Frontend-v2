@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { OperationSummaryItem } from '../types'
 
+// 接收平台和数据链路的摘要条目，对需关注的指标使用提示样式。
 defineProps<{
   items: OperationSummaryItem[]
 }>()

@@ -1,7 +1,7 @@
 import type { BoundLineDevice } from './types'
 import { hasCoordinate } from './helpers'
 
-// 与后端使用相同的球面距离公式；不跳过缺失坐标，以免错误连接两侧节点。
+// 按节点顺序累加相邻坐标的球面距离，缺少有效坐标则整条线路长度留空。
 export function routeLengthMetres(
   devices: Pick<BoundLineDevice, 'coordinate' | 'sequence'>[],
 ): string {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { OverviewMetric } from '../types'
 
+// 总览卡片将指标读数、单位和配色放在同一展示模型中。
 defineProps<{
   metric: OverviewMetric
 }>()

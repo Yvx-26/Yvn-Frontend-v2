@@ -6,6 +6,7 @@ const props = defineProps<{
   line: SituationLine
 }>()
 
+// 从当前线路节点统计在线与异常数量，为线路摘要和健康提示提供读数。
 const onlineCount = computed(
   () => props.line.nodes.filter((node) => node.status !== 'offline').length,
 )

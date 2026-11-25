@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 由调用页提供加载、空数据或失败说明，可附上重试等操作。
 defineProps<{ title: string; description?: string; actionLabel?: string; busy?: boolean }>()
 defineEmits<{ action: [] }>()
 </script>

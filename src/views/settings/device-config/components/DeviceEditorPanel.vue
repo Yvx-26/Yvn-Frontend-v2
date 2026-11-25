@@ -27,6 +27,7 @@ const categoryLabels: Record<ManagedDeviceCategory, string> = {
   integrated: '一体化终端',
 }
 
+// 已选线路时按所属线路筛选定位来源，同时列出关联当前节点的监测终端。
 const positioningDevices = computed(() =>
   props.devices.filter(
     (device) =>
@@ -42,6 +43,7 @@ const relatedMonitors = computed(() =>
 
 const selectedLine = computed(() => props.lines.find((line) => line.id === draft.value.lineId))
 
+// 类别切换时调整采集配置和定位关联，以符合新类别的字段要求。
 function changeCategory() {
   if (draft.value.category === 'locator') {
     draft.value.linkedLocatorId = ''
@@ -108,6 +110,7 @@ watch(
     </nav>
 
     <div class="device-config-form-scroll">
+      <!-- 基础资料同时维护设备归属、坐标及与其他终端的定位关系。 -->
       <template v-if="activeTab === 'basic'">
         <section class="device-config-form-section">
           <h3>设备档案</h3>
@@ -198,6 +201,7 @@ watch(
       </template>
 
       <template v-else-if="activeTab === 'network'">
+        <!-- 网络页编辑上报通道、心跳和断线判定参数。 -->
         <section class="device-config-form-section">
           <h3>网络连接</h3>
           <div class="device-config-fields">
@@ -262,6 +266,7 @@ watch(
       </template>
 
       <template v-else-if="draft.acquisition">
+        <!-- 具备采集能力的设备可以设置采样、缺失数据处理及离线补传。 -->
         <section class="device-config-form-section">
           <h3>波形帧采集</h3>
           <div class="device-config-fields">

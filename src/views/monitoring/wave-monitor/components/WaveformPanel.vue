@@ -35,6 +35,7 @@ const zoomFactors = {
 const amplitudeMin = -150
 const amplitudeMax = 150
 const clipId = `wave-plot-${useId()}`
+// 以采样序号和有符号幅值保存视窗边界，独立记录两轴倍率。
 const viewport = ref({ xMin: 0, xMax: 3999, yMin: amplitudeMin, yMax: amplitudeMax })
 const zoomIndex = ref({ x: 0, y: 0 })
 let wheelAxis: ZoomAxis = 'x'
@@ -46,7 +47,7 @@ let suppressChartClick = false
 const cursorSampleIndex = ref(0)
 let resizeObserver: ResizeObserver | undefined
 
-// 为轴标题预留独立区域，避免与两端刻度值发生文字重叠。
+// 为两轴刻度和标题留出边距，实际绘图区用于换算光标和采样位置。
 const margin = { top: 34, right: 24, bottom: 52, left: 58 }
 const plotWidth = computed(() => Math.max(180, chartWidth.value - margin.left - margin.right))
 const plotHeight = computed(() => Math.max(130, chartHeight.value - margin.top - margin.bottom))
@@ -69,6 +70,7 @@ function formatTick(value: number) {
   return Number(value.toFixed(2)).toString()
 }
 
+// 随视窗重算刻度，使缩放后的横轴仍表示采样点，纵轴仍表示幅值。
 const horizontalGrid = computed(() =>
   Array.from({ length: 7 }, (_, index) => ({
     value: formatTick(
@@ -91,10 +93,10 @@ const faultTypeLabels: Record<string, string> = {
   OPEN: '开路',
   SHORT: '短路',
 }
+// 当前相间使用正在查看的帧，其余相间各自使用最近一次上报的判定。
 const interphaseCards = computed(() =>
   phasePairOrder.map((phasePair) => {
     const state = props.runtime.phaseStates[phasePair]
-    // 当前相间与主波形、右侧详情使用同一帧；其他相间仍各自取最新帧。
     const isCurrentFrame = props.runtime.frameId !== null && props.runtime.phase === phasePair
     const valid = isCurrentFrame ? props.runtime.frameValid === true : state?.frame_valid === true
     const type = isCurrentFrame ? props.runtime.faultType : state?.result?.type
@@ -136,8 +138,8 @@ function yToPixel(value: number) {
   )
 }
 
+// 裁剪可见波形时保留边界外相邻的点，让折线能连续延伸至视窗边缘。
 const tracePath = computed(() => {
-  // 保留视窗边界外相邻一点，裁剪后的折线仍与原始采样位置准确对应。
   const start = Math.max(0, Math.floor(visibleStart.value))
   const end = Math.min(sampleCount.value - 1, Math.ceil(visibleEnd.value))
   const path: string[] = []
@@ -171,12 +173,12 @@ function updateSize() {
     cursorTipWidth.value = Math.ceil(cursorTip.value.getBoundingClientRect().width)
 }
 
+// 将指针位置从实际 SVG 尺寸换算到绘图区，缩放和全屏时仍能定位采样。
 function positionInPlot(event: MouseEvent) {
   const svg = chartContainer.value?.querySelector('svg')
   if (!svg) return null
   const rect = svg.getBoundingClientRect()
   if (!rect.width || !rect.height) return null
-  // 用 SVG 实际尺寸换算，窗口变化及全屏后仍与 viewBox 坐标一致。
   const x = ((event.clientX - rect.left) / rect.width) * chartWidth.value
   const y = ((event.clientY - rect.top) / rect.height) * chartHeight.value
   const rx = (x - margin.left) / plotWidth.value
@@ -210,6 +212,7 @@ function resetZoom() {
   suppressChartClick = false
 }
 
+// 以鼠标或按钮指定的锚点缩放单轴，限制范围防止视窗超出整帧。
 function changeZoom(axis: ZoomAxis, step: number, anchor = 0.5) {
   if (sampleCount.value < 2 || (step > 0 && !canZoomIn(axis))) return
   const factors = zoomFactors[axis]
@@ -218,7 +221,6 @@ function changeZoom(axis: ZoomAxis, step: number, anchor = 0.5) {
   zoomIndex.value[axis] = next
   const factor = factors[next]!
   const view = viewport.value
-  // 缩放前后的鼠标位置对应同一采样点或幅值，直到触及整帧边界。
   if (axis === 'x') {
     const span = Math.max(1, fullXSpan.value / factor)
     const start = view.xMin + (view.xMax - view.xMin - span) * anchor
@@ -251,6 +253,7 @@ function panChart(start: number, span = visibleEnd.value - visibleStart.value) {
   viewport.value = { ...viewport.value, xMin, xMax: xMin + span }
 }
 
+// 记录拖动起点和原始视窗，区分平移手势与点击读数。
 function beginChartDrag(event: PointerEvent) {
   suppressChartClick = false
   if (
@@ -289,6 +292,7 @@ function endChartDrag(event: PointerEvent) {
   isDragging.value = false
 }
 
+// 将连续滚轮输入累积成离散倍率变化，按当前轴应用。
 function handleWheel(event: WheelEvent) {
   const position = positionInPlot(event)
   const axis = event.shiftKey ? 'y' : 'x'
@@ -315,6 +319,7 @@ function handleFullscreenKeydown(event: KeyboardEvent) {
   }
 }
 
+// 优先进入浏览器全屏，原生请求失败时用页面内的全屏布局继续查看。
 async function toggleFullscreen() {
   const panel = wavePanel.value
   if (!panel) return
@@ -334,20 +339,19 @@ async function toggleFullscreen() {
       await panel.requestFullscreen()
       return
     } catch {
-      // 浏览器拒绝原生全屏时，仍以铺满视口的方式提供完整行波视图。
     }
   }
 
   isFallbackFullscreen.value = true
 }
 
+// 换帧后将视窗和游标限制到新采样范围，等待数据时保留原缩放设置。
 watch(
   sampleCount,
   (count) => {
     chartDrag = undefined
     isDragging.value = false
     wheelDelta = 0
-    // 切换相间时会先清空采样；等新帧到达再按已有倍率约束横轴范围。
     if (!count) return
     const span = Math.max(1, fullXSpan.value / zoomFactors.x[zoomIndex.value.x]!)
     panChart(visibleStart.value, span)
@@ -356,6 +360,7 @@ watch(
   { immediate: true },
 )
 
+// 监听图表尺寸与全屏事件，卸载时解绑，以免离开页面后仍触发布局更新。
 onMounted(() => {
   updateSize()
   chartContainer.value?.addEventListener('wheel', handleWheel, { passive: false })
@@ -464,6 +469,7 @@ onBeforeUnmount(() => {
       @pointercancel="endChartDrag"
       @lostpointercapture="endChartDrag"
     >
+      <!-- 主图共用一套绘图区坐标绘制刻度、波形和采样光标。 -->
       <svg
         class="wave-monitor-wave-svg"
         :viewBox="`0 0 ${chartWidth} ${chartHeight}`"
@@ -585,6 +591,7 @@ onBeforeUnmount(() => {
       />
     </div>
 
+    <!-- 每张相间卡片可切换主图数据源，也可打开对应的历史帧列表。 -->
     <div class="wave-monitor-frame-stats" aria-label="各相间最新帧故障状态">
       <button
         v-for="item in interphaseCards"

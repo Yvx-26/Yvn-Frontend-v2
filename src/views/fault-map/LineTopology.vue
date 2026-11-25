@@ -11,6 +11,7 @@ import type { TopologyDevice, TopologyFocusMode, TopologyLine } from './line-top
 import './line-topology/line-topology.css'
 
 const infrastructureStore = useInfrastructureStore()
+// 三维场景按需加载，二维与三维视图使用同一份有序节点和相邻关系。
 const Topology3DScene = defineAsyncComponent(
   () => import('./line-topology/components/Topology3DScene.vue'),
 )
@@ -46,6 +47,7 @@ const sceneRevision = ref(0)
 const selectedLineId = ref('all')
 const selectedDeviceId = ref(topologyLines.value[0]?.devices[0]?.id ?? '')
 
+// 资料更新后检查当前聚焦线路和选中节点，已移除的对象回退到可见项。
 watch(
   () =>
     topologyLines.value
@@ -72,6 +74,7 @@ const selectedLine = computed(() =>
   ),
 )
 
+// 线路树和场景点击共用选择逻辑，详情随节点所在的线路更新。
 function selectLine(line: TopologyLine | null) {
   selectedLineId.value = line?.id ?? 'all'
   if (focusMode.value !== line?.id) focusMode.value = 'all'

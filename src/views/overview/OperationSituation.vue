@@ -15,6 +15,7 @@ import './overview-layout.css'
 
 const dashboard = ref<OperationDashboard | null>(null)
 
+// 将后端当日帧量、接收间隔和在线情况映射到运行指标卡。
 const operationMetrics = computed<OperationMetric[]>(() => [
   {
     id: 'received-frames',
@@ -50,6 +51,7 @@ const operationMetrics = computed<OperationMetric[]>(() => [
   },
 ])
 
+// 趋势、线路流量与近期记录共用一次查询，未收到结果时显示对应空值。
 const receiveTrend = computed(() => dashboard.value?.receive_trend ?? [])
 const onlineRateTrend = computed(() => [
   { label: '当前', value: dashboard.value?.online_rate ?? 0 },
@@ -80,6 +82,7 @@ const operationRecords = computed<OperationRecord[]>(() =>
   })),
 )
 
+// 周期读取运行态势，仅将有效请求的结果交给各面板。
 usePolling(async (signal) => {
   const result = await fetchOperationDashboard(signal)
   signal.throwIfAborted()

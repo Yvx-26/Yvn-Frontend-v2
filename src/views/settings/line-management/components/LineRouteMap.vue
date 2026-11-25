@@ -32,6 +32,7 @@ const selectedDevice = computed(() =>
   props.devices.find((device) => device.id === props.selectedDeviceId),
 )
 
+// 节点顺序或坐标变化需重绘路径，仅改变选中节点时只更新标记高亮。
 const deviceSignature = computed(() =>
   props.devices
     .map((device) => `${device.id}:${device.sequence}:${device.coordinate.join(',')}`)
@@ -61,6 +62,7 @@ function syncSelectedDevice() {
   })
 }
 
+// 加载 SDK 后逐个放置节点并连接路径，初始化序号用于丢弃过期任务。
 async function initializeMap() {
   const currentInitializationId = ++initializationId
   clearMap()
@@ -134,6 +136,7 @@ function focusRoute() {
   if (overlays.length) map?.setFitView(overlays, false, [70, 90, 70, 90])
 }
 
+// 草稿变化驱动地图更新，离开页面时销毁覆盖物和底图。
 watch(deviceSignature, initializeMap)
 watch(() => props.selectedDeviceId, syncSelectedDevice)
 onMounted(initializeMap)

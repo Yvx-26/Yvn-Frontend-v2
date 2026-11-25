@@ -6,6 +6,7 @@ const props = defineProps<{
   points: TrendPoint[]
 }>()
 
+// 按最高时段的帧数缩放柱高，同时计算总帧数和末时段读数。
 const total = computed(() => props.points.reduce((sum, point) => sum + point.value, 0))
 const chartMaximum = computed(() => Math.max(1, ...props.points.map((point) => point.value)))
 const latestPoint = computed(() => props.points[props.points.length - 1])

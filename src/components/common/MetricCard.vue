@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Metric } from './metric'
+// 不同态势页通过 variant 切换指标卡样式，数值、单位与状态由页面提供。
 defineProps<{
   metric: Metric
   variant: 'device-situation' | 'line-situation' | 'operation-situation'

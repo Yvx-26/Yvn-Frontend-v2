@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 通过公共空状态说明故障回放所需的事件和处理轨迹数据。
 import ModulePlaceholder from '../../components/common/ModulePlaceholder.vue'
 </script>
 

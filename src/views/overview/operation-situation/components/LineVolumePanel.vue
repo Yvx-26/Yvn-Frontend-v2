@@ -6,6 +6,7 @@ const props = defineProps<{
   lines: LineVolume[]
 }>()
 
+// 用流量最高的线路作比例尺，让各线路的帧量能在同一面板里比较。
 const maximum = computed(() => Math.max(...props.lines.map((line) => line.value)))
 
 function barWidth(value: number) {

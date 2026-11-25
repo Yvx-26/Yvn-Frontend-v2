@@ -6,6 +6,7 @@ const props = defineProps<{
   device: SituationDevice
 }>()
 
+// 将选中设备最近一帧的采样指标整理为详情项，供切换设备时同步更新。
 const statistics = computed(() => [
   { id: 'phase', label: '当前相间', value: props.device.frame.phase },
   { id: 'points', label: '采样点', value: `${props.device.frame.pointCount}` },

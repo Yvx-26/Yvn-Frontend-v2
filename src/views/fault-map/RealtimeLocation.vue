@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 通过公共空状态说明故障定位结果与已有设备坐标的区别。
 import ModulePlaceholder from '../../components/common/ModulePlaceholder.vue'
 </script>
 

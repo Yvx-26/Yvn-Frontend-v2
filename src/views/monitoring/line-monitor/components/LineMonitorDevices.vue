@@ -8,6 +8,7 @@ defineProps<{
   runtime: LineBatchRuntime
 }>()
 
+// 节点点击交由页面同步到地图，面板下方同时显示当前线路的批次事件。
 const emit = defineEmits<{
   select: [deviceId: string]
 }>()

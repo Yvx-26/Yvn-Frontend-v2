@@ -6,6 +6,7 @@ defineProps<{
   selectedId: string
 }>()
 
+// 表格展示设备状态，行选择事件让父页同步切换详情和通信质量面板。
 const emit = defineEmits<{
   select: [device: SituationDevice]
 }>()

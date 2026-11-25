@@ -1,7 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { isRequestCancelled } from '../services/http'
 
-/** Run after the previous request settles; pausing, switching and unmounting cancel stale work. */
 export function usePolling(
   task: (signal: AbortSignal) => Promise<void>,
   intervalMs = 10000,
@@ -15,6 +14,7 @@ export function usePolling(
   let mounted = false
   let disposed = false
 
+  // 取消在途请求并推进版本号，让较早返回的请求失去更新状态的资格。
   function stop() {
     revision += 1
     clearTimeout(timer)
@@ -24,6 +24,7 @@ export function usePolling(
     refreshing.value = false
   }
 
+  // 本次请求结束后才安排下一次轮询，手动强制刷新也共用取消逻辑。
   async function refresh(force = false) {
     if (disposed || (!toValue(enabled) && !force)) return
     stop()
@@ -47,6 +48,7 @@ export function usePolling(
     }
   }
 
+  // 随启停开关和组件生命周期启动或清理定时器及请求。
   watch(
     () => toValue(enabled),
     (active) => {

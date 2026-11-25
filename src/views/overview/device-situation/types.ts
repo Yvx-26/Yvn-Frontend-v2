@@ -1,5 +1,6 @@
 export type DeviceStatus = 'online' | 'warning' | 'offline'
 
+// 将帧统计和设备通信状态组合为设备态势页的列表与详情数据。
 export interface DeviceFrame {
   id: string
   phase: string

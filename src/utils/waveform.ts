@@ -6,10 +6,12 @@ export interface WaveformStatistics {
   completeness: number
 }
 
+// 原始字节按有符号八位数显示，使界面统计值与波形纵轴一致。
 export function toSignedSample(value: number) {
   return value > 127 ? value - 256 : value
 }
 
+// 在一次遍历中取极值和绝对峰值，并按标准帧的采样点数计算完整率。
 export function waveformStatistics(samples: number[]): WaveformStatistics {
   if (samples.length === 0) {
     return { pointCount: 0, min: 0, max: 0, peakAbs: 0, completeness: 0 }

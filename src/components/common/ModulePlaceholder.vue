@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import './module-placeholder.css'
+// 用统一的空状态承接尚未接入业务数据的路由。
 withDefaults(
   defineProps<{
     title: string

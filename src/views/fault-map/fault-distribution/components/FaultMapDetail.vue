@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { MapSelection } from '../../../../domain/map/types'
 
+// 根据选中对象的 kind 显示故障信息或定位节点详情，点击操作交回父页。
 defineProps<{
   selection: Exclude<MapSelection, null>
 }>()

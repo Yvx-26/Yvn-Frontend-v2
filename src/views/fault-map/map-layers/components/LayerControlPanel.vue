@@ -17,6 +17,7 @@ const emit = defineEmits<{
   'toggle-status': [status: CableLineStatus]
 }>()
 
+// 汇总已开启的覆盖物，底图、业务图层和线路状态的切换分别通知父页。
 const enabledCount = computed(
   () => layerItems.filter((item) => props.layerVisibility[item.id]).length,
 )

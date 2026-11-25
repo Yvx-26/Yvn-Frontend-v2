@@ -1,4 +1,4 @@
-/** Map SDK content is ordinary DOM: never interpolate device/user text as HTML. */
+// 通过 DOM 文本节点填充地图标记，设备名称中的特殊字符按普通文本显示。
 export function markerContent(className: string, text: string, detail?: string) {
   const marker = document.createElement('button')
   marker.type = 'button'
@@ -17,6 +17,7 @@ export function markerContent(className: string, text: string, detail?: string) 
   return marker
 }
 
+// 用节点顺序标注线路位置，描述文字随标记传给地图。
 export function nodeMarkerContent(className: string, sequence: number, description: string) {
   const marker = document.createElement('button')
   marker.type = 'button'
