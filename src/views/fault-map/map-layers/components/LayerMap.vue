@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { baseMapStyle, useBaseLayers } from '@/integrations/amap/layers'
 import { loadAmap } from '../../../../integrations/amap/loader'
 import { markerContent, nodeMarkerContent } from '../../../../integrations/amap/markers'
 import { cableStroke, createCableLabelLayer } from '../../../../integrations/amap/cable-lines'
-import { cableLineStyles } from '../../../../domain/map/lines'
+import { coverageBoundary, warningArea } from '@/integrations/amap/coverage'
 import type {
   AMapMapInstance,
   AMapNamespace,
@@ -14,7 +15,7 @@ import type {
   LocatedFault,
   PositioningDevice,
 } from '../../../../domain/map/types'
-import type { BaseMapType, LayerVisibility, StatusVisibility } from '../types'
+import type { BaseMapType, LayerVisibility, StatusVisibility } from '@/domain/map/layers'
 
 const props = defineProps<{
   baseMap: BaseMapType
@@ -46,7 +47,7 @@ const deviceOverlays = new Map<string, AMapOverlay[]>()
 const faultOverlays = new Map<string, AMapOverlay>()
 const warningAreaOverlays = new Map<string, AMapOverlay>()
 let boundaryOverlay: AMapOverlay | undefined
-let satelliteOverlays: AMapOverlay[] = []
+const bindBase = useBaseLayers(() => props.baseMap, () => props.layerVisibility.labels)
 let map: AMapMapInstance | undefined
 let AMapApi: AMapNamespace | undefined
 let disposed = false
@@ -69,25 +70,6 @@ function setOverlayVisible(overlay: AMapOverlay | undefined, visible: boolean) {
   if (!overlay) return
   if (visible) overlay.show()
   else overlay.hide()
-}
-
-// 卫星底图需要单独的图层实例，切换到普通样式时同步移除。
-function applyBaseMap() {
-  if (!map || !AMapApi) return
-
-  if (satelliteOverlays.length) {
-    map.remove(satelliteOverlays)
-    satelliteOverlays = []
-  }
-
-  if (props.baseMap === 'satellite') {
-    map.setMapStyle('amap://styles/normal')
-    satelliteOverlays = [new AMapApi.TileLayer.Satellite(), new AMapApi.TileLayer.RoadNet()]
-    map.add(satelliteOverlays)
-    return
-  }
-
-  map.setMapStyle(props.baseMap === 'dark' ? 'amap://styles/darkblue' : 'amap://styles/normal')
 }
 
 // 将业务图层开关与线路状态筛选叠加，再统一刷新透明度和标签。
@@ -132,9 +114,6 @@ function applyLayerState() {
 
   setOverlayVisible(boundaryOverlay, props.layerVisibility.boundary)
   boundaryOverlay?.setOptions({ strokeOpacity: 0.7 * opacity })
-  map.setFeatures(
-    props.layerVisibility.labels ? ['bg', 'road', 'building', 'point'] : ['bg', 'road', 'building'],
-  )
 }
 
 // 按线路生成可选中的折线、节点和故障覆盖物，为后续显隐保留引用。
@@ -180,38 +159,10 @@ function createLineLayers(AMap: AMapNamespace, line: CableLine) {
       offset: new AMap.Pixel(-8, -12),
       zIndex: 86,
     })
-    const warningArea = new AMap.Circle({
-      center: line.fault.coordinate,
-      radius: 2700,
-      fillColor: cableLineStyles.warning.color,
-      fillOpacity: 0.1,
-      strokeColor: cableLineStyles.warning.color,
-      strokeOpacity: 0.8,
-      strokeWeight: 2,
-      strokeStyle: 'dashed',
-      zIndex: 30,
-    })
     faultOverlays.set(line.id, faultOverlay)
-    warningAreaOverlays.set(line.id, warningArea)
-  } else if (line.status === 'warning') {
-    const warningDevice = orderedDevices.find((device) => device.status === 'warning')
-    if (warningDevice) {
-      warningAreaOverlays.set(
-        line.id,
-        new AMap.Circle({
-          center: warningDevice.coordinate,
-          radius: 1800,
-          fillColor: cableLineStyles.warning.color,
-          fillOpacity: 0.08,
-          strokeColor: cableLineStyles.warning.color,
-          strokeOpacity: 0.72,
-          strokeWeight: 2,
-          strokeStyle: 'dashed',
-          zIndex: 30,
-        }),
-      )
-    }
   }
+  const area = warningArea(AMap, line)
+  if (area) warningAreaOverlays.set(line.id, area)
 
   return [
     lineOverlays.get(line.id),
@@ -235,7 +186,7 @@ async function initializeMap() {
   faultOverlays.clear()
   warningAreaOverlays.clear()
   boundaryOverlay = undefined
-  satelliteOverlays = []
+  bindBase()
 
   try {
     AMapApi = await loadAmap(import.meta.env.VITE_AMAP_KEY, import.meta.env.VITE_AMAP_SECURITY_CODE)
@@ -243,7 +194,7 @@ async function initializeMap() {
     map = new AMapApi.Map(mapContainer.value, {
       center: [113.545, 34.818],
       zoom: 12,
-      mapStyle: 'amap://styles/darkblue',
+      mapStyle: baseMapStyle(props.baseMap),
       resizeEnable: true,
       showLabel: true,
       viewMode: '2D',
@@ -252,7 +203,7 @@ async function initializeMap() {
 
     rebuildLayers()
     focusAllLines()
-    applyBaseMap()
+    bindBase(map, AMapApi)
     applyLayerState()
     isLoading.value = false
   } catch (error) {
@@ -279,27 +230,8 @@ function rebuildLayers() {
   boundaryOverlay = undefined
   const overlays = props.lines.flatMap((line) => createLineLayers(AMapApi!, line))
   const points = props.lines.flatMap((line) => line.devices.map((device) => device.coordinate))
-  if (points.length) {
-    const left = Math.min(...points.map((point) => point[0])) - 0.003
-    const right = Math.max(...points.map((point) => point[0])) + 0.003
-    const top = Math.max(...points.map((point) => point[1])) + 0.003
-    const bottom = Math.min(...points.map((point) => point[1])) - 0.003
-    boundaryOverlay = new AMapApi.Polyline({
-      path: [
-        [left, top],
-        [right, top],
-        [right, bottom],
-        [left, bottom],
-        [left, top],
-      ],
-      strokeColor: '#778bff',
-      strokeOpacity: 0.7,
-      strokeWeight: 2,
-      strokeStyle: 'dashed',
-      zIndex: 24,
-    })
-    overlays.push(boundaryOverlay)
-  }
+  boundaryOverlay = coverageBoundary(AMapApi, points)
+  if (boundaryOverlay) overlays.push(boundaryOverlay)
   if (overlays.length) map.add(overlays)
   applyLayerState()
 }
@@ -309,7 +241,6 @@ function focusAllLines() {
   if (overlays.length) map?.setFitView(overlays, false, [70, 300, 70, 300])
 }
 
-watch(() => props.baseMap, applyBaseMap)
 watch(() => props.lines, rebuildLayers, { deep: true })
 watch(
   () => [props.layerVisibility, props.statusVisibility, props.overlayOpacity, selectedLineId.value],

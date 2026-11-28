@@ -841,6 +841,12 @@ button:disabled {
   isolation: isolate;
 }
 
+:root {
+  --map-overlay-bg: #10283b;
+  --map-overlay-text: #deebf4;
+  --map-overlay-edge: #38546a;
+}
+
 .cable-map-label-layer {
   position: absolute;
   inset: 0;

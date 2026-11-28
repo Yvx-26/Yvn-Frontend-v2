@@ -39,6 +39,7 @@ export interface PhaseLatestState {
 }
 
 export interface WaveformFrame {
+  dt_ns?: number
   phase_states?: Record<string, PhaseLatestState>
   frame_id: number | null
   imei: string

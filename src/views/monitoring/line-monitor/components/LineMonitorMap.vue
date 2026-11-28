@@ -4,6 +4,8 @@ import CableLineLegend from '../../../../components/common/CableLineLegend.vue'
 import type { BoundLineDevice, ManagedLine } from '../../../../domain/infrastructure/types'
 import { hasCoordinate } from '../../../../domain/infrastructure/helpers'
 import type { CableLineState } from '../../../../domain/map/types'
+import { baseMapStyle, useBaseLayers, usePreviewLayers } from '@/integrations/amap/layers'
+import { mapLayers, layerVisible } from '@/stores/map-layers'
 import { loadAmap } from '../../../../integrations/amap/loader'
 import { cableStroke, createCableLabelLayer } from '../../../../integrations/amap/cable-lines'
 import { nodeMarkerContent } from '../../../../integrations/amap/markers'
@@ -24,6 +26,8 @@ const emit = defineEmits<{
   'select-device': [deviceId: string]
 }>()
 
+const bindBase = useBaseLayers()
+const layers = usePreviewLayers(() => props.lineState.status)
 const mapContainer = ref<HTMLElement>()
 const isLoading = ref(true)
 const loadError = ref('')
@@ -57,6 +61,8 @@ function createDeviceContent(device: BoundLineDevice) {
 }
 
 function clearMap() {
+  bindBase()
+  layers.clear()
   lineLabels?.destroy()
   lineLabels = undefined
   map?.destroy()
@@ -86,11 +92,11 @@ function syncMarkers() {
 
 function syncLineState() {
   routeLine?.setOptions(cableStroke(props.lineState.status, true))
-  lineLabels?.setRoutes([{
+  lineLabels?.setRoutes(layerVisible('lines', props.lineState.status) ? [{
     path: orderedDevices.value.map((device) => device.coordinate),
     name: props.line.name,
     statusLabel: props.lineState.statusLabel,
-  }])
+  }] : [], mapLayers.overlayOpacity / 100)
 }
 
 // 等待 SDK 后核对初始化序号，避免旧线路的异步任务覆盖新地图。
@@ -113,7 +119,7 @@ async function initializeMap() {
     map = new AMapApi.Map(mapContainer.value, {
       center,
       zoom: 12,
-      mapStyle: 'amap://styles/darkblue',
+      mapStyle: baseMapStyle(),
       resizeEnable: true,
       showLabel: true,
       viewMode: '2D',
@@ -129,7 +135,7 @@ async function initializeMap() {
         lineJoin: 'round',
         lineCap: 'round',
       })
-      overlays.push(routeLine)
+      overlays.push(layers.track(routeLine, 'lines'))
     }
 
     orderedDevices.value.forEach((device) => {
@@ -144,13 +150,15 @@ async function initializeMap() {
         anchor: 'center',
         zIndex: 62,
       })
-      overlays.push(marker)
+      overlays.push(layers.track(marker, 'devices'))
     })
 
     if (overlays.length) {
       map.add(overlays)
       map.setFitView(overlays, false, [65, 85, 65, 85])
     }
+    bindBase(map, AMapApi)
+    layers.apply()
     isLoading.value = false
     syncSelectedDevice()
     syncLineState()
@@ -168,7 +176,7 @@ function focusLine() {
 watch(lineSignature, initializeMap)
 watch(() => props.selectedDeviceId, syncSelectedDevice)
 watch(() => props.line.devices, syncMarkers, { deep: true })
-watch(() => [props.lineState.status, props.line.name], syncLineState)
+watch(() => [props.lineState.status, props.line.name, layerVisible('lines', props.lineState.status), mapLayers.overlayOpacity], syncLineState)
 onMounted(initializeMap)
 onBeforeUnmount(() => {
   initializationId += 1
@@ -180,18 +188,20 @@ onBeforeUnmount(() => {
   <section class="line-monitor-map-shell">
     <div ref="mapContainer" class="line-monitor-map"></div>
 
-    <div class="line-monitor-map-heading">
-      <strong>线路运行态势</strong>
-      <span class="asset-truncate" :title="line.name">{{ line.name }} · 设备位置与线路状态</span>
-    </div>
+    <div class="line-monitor-map-top">
+      <div class="line-monitor-map-heading">
+        <strong>线路运行态势</strong>
+        <span class="asset-truncate" :title="line.name">{{ line.name }} · 设备位置与线路状态</span>
+      </div>
 
-    <div class="line-monitor-map-tools">
-      <button type="button" disabled title="请在故障地图的地图图层页切换底图">
-        <svg><use href="#icon-layers" /></svg>地图底图
-      </button>
-      <button type="button" @click="focusLine">
-        <svg><use href="#icon-crosshair" /></svg>线路全景
-      </button>
+      <div class="line-monitor-map-tools">
+        <button type="button" @click="$router.push('/fault-map/layers')" title="打开公共地图图层设置">
+          <svg><use href="#icon-layers" /></svg>地图图层
+        </button>
+        <button type="button" @click="focusLine">
+          <svg><use href="#icon-crosshair" /></svg>线路全景
+        </button>
+      </div>
     </div>
 
     <div v-if="isLoading" class="line-monitor-map-loading">
@@ -211,15 +221,16 @@ onBeforeUnmount(() => {
       <span>请先在线路管理中绑定至少两个定位设备</span>
     </div>
 
-    <div class="line-monitor-live-state" :class="{ 'is-paused': !isLive }">
-      <i></i>{{ isLive ? '实时刷新中' : '实时刷新已暂停' }}
-    </div>
-
-    <div class="line-monitor-map-legend">
-      <CableLineLegend />
-      <span><i class="line-monitor-state-dot is-online"></i>在线</span>
-      <span><i class="line-monitor-state-dot is-warning"></i>异常</span>
-      <span><i class="line-monitor-state-dot is-offline"></i>离线</span>
+    <div class="line-monitor-map-bottom">
+      <div class="line-monitor-map-legend">
+        <CableLineLegend />
+        <span><i class="line-monitor-state-dot is-online"></i>在线</span>
+        <span><i class="line-monitor-state-dot is-warning"></i>异常</span>
+        <span><i class="line-monitor-state-dot is-offline"></i>离线</span>
+      </div>
+      <div class="line-monitor-live-state" :class="{ 'is-paused': !isLive }">
+        <i></i>{{ isLive ? '实时刷新中' : '实时刷新已暂停' }}
+      </div>
     </div>
   </section>
 </template>

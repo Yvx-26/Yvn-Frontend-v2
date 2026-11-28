@@ -260,8 +260,8 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <!-- 基础资料就绪后才挂载业务页，初始化失败时保留重试入口。 -->
-      <RouterView v-if="infrastructureStore.initialized" />
+      <!-- 智能解析可独立读取历史帧和离线示例，其余业务页等待平台基础资料就绪。 -->
+      <RouterView v-if="infrastructureStore.initialized || currentTopMenu.id === 'analysis'" />
       <ModuleState
         v-else
         :title="infrastructureStore.loading ? '正在加载平台资料' : '平台资料加载失败'"

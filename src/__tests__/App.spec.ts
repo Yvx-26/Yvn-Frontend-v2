@@ -202,7 +202,6 @@ describe('App', () => {
   )
 
   it.each([
-    ['/overview/comprehensive', 'overview-primary-region'],
     ['/overview/operation', 'overview-primary-region'],
     ['/overview/lines', 'overview-center-region'],
     ['/overview/devices', 'overview-primary-region'],
@@ -214,6 +213,28 @@ describe('App', () => {
     expect(content.find(`.${mainClass}`).exists()).toBe(true)
     expect(content.get('.overview-secondary-region').classes()).toContain('overview-aligned-column')
     expect(content.find('.overview-list-region').exists()).toBe(path === '/overview/lines')
+  })
+
+  it('toggles the overview docks independently and keeps the map mounted', async () => {
+    const { wrapper } = await mountAt('/overview/comprehensive')
+    const page = wrapper.get('.overview-dashboard')
+    const map = page.get('.overview-line-map-shell').element
+    expect(page.findAll('.overview-metric-grid > article')).toHaveLength(4)
+    const left = page.get('.overview-toggle-left')
+    const right = page.get('.overview-toggle-right')
+
+    await left.trigger('click')
+    expect(left.attributes('aria-expanded')).toBe('false')
+    expect(right.attributes('aria-expanded')).toBe('true')
+    await right.trigger('click')
+    expect(page.get('.overview-map-stage').classes()).toContain('is-right-collapsed')
+    await left.trigger('click')
+    expect(left.attributes('aria-expanded')).toBe('true')
+    expect(right.attributes('aria-expanded')).toBe('false')
+
+    await page.get('.overview-node-switcher button').trigger('click')
+    expect(right.attributes('aria-expanded')).toBe('true')
+    expect(page.get('.overview-line-map-shell').element).toBe(map)
   })
 
   it('clears the overview return cache if the backend no longer has a frame', async () => {

@@ -28,6 +28,8 @@ export interface LocatedFault {
   coordinate: Coordinate
   between: [string, string]
   distanceFromDevice: string
+  referenceDevice?: string
+  waveform?: { device: string; frameId: number }
   occurredAt: string
   locationStatus: string
   confidence: string

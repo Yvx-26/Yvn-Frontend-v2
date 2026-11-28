@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { ManagedDevice, ManagedLine } from '../../../../domain/infrastructure/types'
+import { baseMapStyle, useBaseLayers, usePreviewLayers } from '@/integrations/amap/layers'
+import type { CableLineStatus } from '@/domain/map/types'
 import { loadAmap } from '../../../../integrations/amap/loader'
 import { cableStroke } from '../../../../integrations/amap/cable-lines'
 import type {
@@ -10,11 +12,14 @@ import type {
 } from '../../../../integrations/amap/types'
 
 const props = defineProps<{
+  lineStatus?: CableLineStatus
   device: ManagedDevice
   locationDevice?: ManagedDevice
   line?: ManagedLine
 }>()
 
+const bindBase = useBaseLayers()
+const layers = usePreviewLayers(() => props.lineStatus)
 const mapContainer = ref<HTMLElement>()
 const isLoading = ref(true)
 const loadError = ref('')
@@ -43,6 +48,8 @@ function createMarkerContent() {
 }
 
 function clearMap() {
+  bindBase()
+  layers.clear()
   map?.destroy()
   map = undefined
   overlays.splice(0)
@@ -67,7 +74,7 @@ async function initializeMap() {
     map = new AMapApi.Map(mapContainer.value, {
       center: locationSource.value.coordinate,
       zoom: 13,
-      mapStyle: 'amap://styles/darkblue',
+      mapStyle: baseMapStyle(),
       resizeEnable: true,
       showLabel: true,
       viewMode: '2D',
@@ -78,7 +85,7 @@ async function initializeMap() {
       .sort((left, right) => left.sequence - right.sequence)
     if (routeDevices && routeDevices.length >= 2) {
       overlays.push(
-        new AMapApi.Polyline({
+        layers.track(new AMapApi.Polyline({
           path: routeDevices.map((device) => device.coordinate),
           ...cableStroke('draft'),
           strokeOpacity: 0.72,
@@ -86,12 +93,12 @@ async function initializeMap() {
           lineJoin: 'round',
           lineCap: 'round',
           zIndex: 35,
-        }),
+        }), 'lines', 0.72),
       )
     }
 
     overlays.push(
-      new AMapApi.Circle({
+      layers.track(new AMapApi.Circle({
         center: locationSource.value.coordinate,
         radius: 420,
         strokeColor: '#20d9f5',
@@ -100,17 +107,19 @@ async function initializeMap() {
         fillColor: '#20d9f5',
         fillOpacity: 0.08,
         zIndex: 38,
-      }),
-      new AMapApi.Marker({
+      }), 'boundary', 0.45),
+      layers.track(new AMapApi.Marker({
         position: locationSource.value.coordinate,
         content: createMarkerContent(),
         anchor: 'center',
         zIndex: 60,
-      }),
+      }), 'devices'),
     )
 
     map.add(overlays)
     map.setFitView(overlays, false, [42, 44, 42, 44])
+    bindBase(map, AMapApi)
+    layers.apply()
     isLoading.value = false
   } catch (error) {
     isLoading.value = false
@@ -145,16 +154,18 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="device-config-map-source">
-      <template v-if="line && line.devices.length >= 2">路径预览 · </template>
-      定位来源：{{
-        device.category === 'monitor' ? locationDevice?.id || '未关联定位设备' : '本机坐标'
-      }}
-      <span v-if="device.category !== 'monitor'" class="asset-identifier"> · {{ locationSource.id }}</span>
+    <div class="device-config-map-top">
+      <div class="device-config-map-source">
+        <template v-if="line && line.devices.length >= 2">路径预览 · </template>
+        定位来源：{{
+          device.category === 'monitor' ? locationDevice?.id || '未关联定位设备' : '本机坐标'
+        }}
+        <span v-if="device.category !== 'monitor'" class="asset-identifier"> · {{ locationSource.id }}</span>
+      </div>
+      <button type="button" class="device-config-map-focus" @click="focusLocation">
+        <svg><use href="#icon-crosshair" /></svg>重新定位
+      </button>
     </div>
-    <button type="button" class="device-config-map-focus" @click="focusLocation">
-      <svg><use href="#icon-crosshair" /></svg>重新定位
-    </button>
     <div class="device-config-map-coordinate">
       {{ locationSource.coordinate[0].toFixed(6) }},
       {{ locationSource.coordinate[1].toFixed(6) }}

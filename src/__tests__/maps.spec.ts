@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import CableMap from '../views/fault-map/fault-distribution/components/CableMap.vue'
+import { exampleLine } from '../views/fault-map/fault-distribution/example'
+import FaultMapDetail from '../views/fault-map/fault-distribution/components/FaultMapDetail.vue'
 import LayerMap from '../views/fault-map/map-layers/components/LayerMap.vue'
 import TopologyCanvas from '../views/fault-map/line-topology/components/TopologyCanvas.vue'
 import { loadAmap } from '../integrations/amap/loader'
+import { mapLayers } from '../stores/map-layers'
 import { createCableLabelLayer } from '../integrations/amap/cable-lines'
 import { markerContent } from '../integrations/amap/markers'
 import type { AMapMapInstance, AMapNamespace, Coordinate } from '../integrations/amap/types'
@@ -22,8 +25,9 @@ class FakeOverlay {
   setOptions(options: Record<string, unknown>) {
     Object.assign(this.options, options)
   }
-  hide() {}
-  show() {}
+  visible = true
+  hide() { this.visible = false }
+  show() { this.visible = true }
 }
 class FakeMap {
   handlers = new Map<string, () => void>()
@@ -42,13 +46,26 @@ class FakeMap {
   }
   remove = vi.fn<(overlays: unknown) => void>()
   destroy = vi.fn<() => void>()
-  setFitView() {}
+  setFitView = vi.fn()
+  pitch = 0
+  getPitch() {
+    return this.pitch
+  }
+  getZoom() {
+    return 17
+  }
+  setPitch(pitch: number) {
+    this.pitch = pitch
+  }
+  setRotation = vi.fn()
+  setStatus = vi.fn()
   setMapStyle() {}
   setFeatures() {}
   zoomIn() {}
   zoomOut() {}
 }
 const sdk = {
+  createDefaultLayer: vi.fn(() => ({})),
   Map: FakeMap,
   Polyline: FakeOverlay,
   Marker: FakeOverlay,
@@ -65,6 +82,106 @@ beforeEach(() => {
 const initial = () => toCableLines([line('L1', [device('D1', 'locator')])])
 
 describe('map data and lifecycle', () => {
+  it('keeps the selected route, its glow and nodes in sync with shared layer controls', async () => {
+    const wrapper = mount(CableMap, { props: { lines: [exampleLine], selectedLineId: exampleLine.id } })
+    await flushPromises()
+    const route = overlays.find(item => item.options.isOutline)!
+    const node = overlays.find(item => item.options.anchor === 'center')!
+    try {
+      mapLayers.layerVisibility.lines = false
+      mapLayers.overlayOpacity = 43
+      await flushPromises()
+      expect(route.visible).toBe(false)
+      expect(wrapper.find('.fault-route-glow').exists()).toBe(false)
+      expect(node.options.opacity).toBe(0.43)
+      mapLayers.layerVisibility.lines = true
+      mapLayers.statusVisibility.fault = false
+      await flushPromises()
+      expect(node.visible).toBe(false)
+      expect(route.visible).toBe(false)
+      mapLayers.statusVisibility.fault = true
+      await flushPromises()
+      expect(route.visible).toBe(true)
+      expect(wrapper.find('.fault-route-glow').exists()).toBe(true)
+      expect(maps).toHaveLength(1)
+    } finally {
+      mapLayers.layerVisibility.lines = true
+      mapLayers.statusVisibility.fault = true
+      mapLayers.overlayOpacity = 85
+    }
+  })
+  it('highlights only the located section and fits the fault with its two neighbors', async () => {
+    const wrapper = mount(CableMap, { props: { lines: [exampleLine], selectedLineId: '' } })
+    await flushPromises()
+    const segment = overlays.find((o) => o.options.strokeColor === '#f5aa3c')
+    expect(segment?.options.path).toEqual(exampleLine.devices.slice(2, 4).map((d) => d.coordinate))
+    const fault = exampleLine.fault!
+    const pin = overlays.find(
+      (o) =>
+        o.options.position === fault.coordinate ||
+        (o.options.content as HTMLElement | undefined)?.classList.contains(
+          'fault-map-fault-marker',
+        ),
+    )!
+    ;(pin.options.content as HTMLElement).click()
+    expect(wrapper.emitted('select-item')?.[0]?.[0]).toMatchObject({ kind: 'fault', fault })
+    await wrapper.setProps({ selectedLineId: exampleLine.id, activeFault: fault, focusRevision: 1 })
+    const neighbors = overlays.filter((o) =>
+      fault.between.some((id) =>
+        (o.options.content as HTMLElement | undefined)?.title.includes(id),
+      ),
+    )
+    expect(neighbors).toHaveLength(2)
+    expect(maps[0]!.setFitView).toHaveBeenLastCalledWith(
+      [pin, ...neighbors],
+      false,
+      expect.any(Array),
+    )
+    expect((pin.options.content as HTMLElement).classList.contains('is-pulsing')).toBe(true)
+  })
+
+  it('offers waveform navigation only for faults with a linked device and frame', async () => {
+    const selection = { kind: 'fault' as const, line: exampleLine, fault: exampleLine.fault! }
+    const wrapper = mount(FaultMapDetail, {
+      props: { selection },
+      global: { stubs: { RouterLink: true } },
+    })
+    expect(wrapper.getComponent({ name: 'RouterLink' }).attributes('to')).toBeDefined()
+    await wrapper.setProps({
+      selection: { ...selection, fault: { ...selection.fault, waveform: undefined } },
+    })
+    expect(wrapper.find('.fault-detail-primary').exists()).toBe(false)
+  })
+  it('switches perspective without fitting the route or replacing its overlays', async () => {
+    const wrapper = mount(CableMap, { props: { lines: initial(), selectedLineId: 'L1' } })
+    await flushPromises()
+    const map = maps[0]!
+    const before = overlays.length
+    map.setFitView.mockClear()
+    const [flat, city] = wrapper.findAll('.fault-map-views button')
+    await city!.trigger('click')
+    expect(map.getPitch()).toBe(35)
+    expect(city!.attributes('aria-pressed')).toBe('true')
+    await flat!.trigger('click')
+    expect(map.getPitch()).toBe(0)
+    expect(map.setRotation).toHaveBeenCalledWith(0, true)
+    expect(map.setStatus).toHaveBeenLastCalledWith({ pitchEnable: false, rotateEnable: false })
+    expect(maps).toHaveLength(1)
+    expect(overlays).toHaveLength(before)
+    expect(map.setFitView).not.toHaveBeenCalled()
+    expect(map.remove).not.toHaveBeenCalled()
+  })
+
+  it('keeps the flat controls usable when the renderer cannot tilt', async () => {
+    const wrapper = mount(CableMap, { props: { lines: initial(), selectedLineId: 'L1' } })
+    await flushPromises()
+    vi.spyOn(maps[0]!, 'getPitch').mockReturnValue(0)
+    const [flat, city] = wrapper.findAll('.fault-map-views button')
+    await city!.trigger('click')
+    expect(city!.attributes('disabled')).toBeDefined()
+    expect(flat!.attributes('aria-pressed')).toBe('true')
+  })
+
   it('treats marker labels as text instead of HTML', () => {
     const element = markerContent('marker', '<img src=x>', '<script>alert(1)</script>')
     expect(element.querySelector('img,script')).toBeNull()
@@ -196,13 +313,13 @@ describe('map data and lifecycle', () => {
     await wrapper.setProps({ selectedLineId: 'L1' })
     expect(polyline.options).toMatchObject({
       strokeColor: cableLineStyles.normal.color,
-      strokeWeight: 7,
+      strokeWeight: 4,
       isOutline: true,
     })
 
     const next = toCableLines([managed], [{ ...monitor, state: 'offline', lastSeen: '2 分钟前' }])
     await wrapper.setProps({ lines: next })
-    const routes = overlays.filter((item) => item.options.path)
+    const routes = overlays.filter((item) => item.options.path && item.options.clickable !== false)
     const refreshed = routes[routes.length - 1]!
     expect(refreshed.options).toMatchObject({
       strokeColor: cableLineStyles.warning.color,
@@ -224,7 +341,7 @@ describe('map data and lifecycle', () => {
     await wrapper.setProps({
       lines: toCableLines([{ ...managed, state: 'draft' }], [monitor]),
     })
-    const pendingRoutes = overlays.filter((item) => item.options.path)
+    const pendingRoutes = overlays.filter((item) => item.options.path && item.options.clickable !== false)
     expect(pendingRoutes[pendingRoutes.length - 1]!.options).toMatchObject({
       strokeColor: cableLineStyles.draft.color,
       strokeStyle: 'dashed',

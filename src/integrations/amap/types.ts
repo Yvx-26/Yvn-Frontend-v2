@@ -18,12 +18,18 @@ export interface AMapMapInstance {
   setFeatures(features: string[]): void
   setFitView(overlays?: AMapOverlay[], immediately?: boolean, avoid?: number[]): void
   setMapStyle(style: string): void
+  getPitch(): number
+  getZoom(): number
+  setPitch(pitch: number, immediately?: boolean): void
+  setRotation(rotation: number, immediately?: boolean): void
+  setStatus(status: { pitchEnable: boolean; rotateEnable: boolean }): void
   setZoomAndCenter(zoom: number, center: Coordinate): void
   zoomIn(): void
   zoomOut(): void
 }
 
 export interface AMapNamespace {
+  createDefaultLayer(options: { opacity: number }): unknown
   Map: new (container: HTMLElement, options: Record<string, unknown>) => AMapMapInstance
   Circle: new (options: Record<string, unknown>) => AMapOverlay
   Polyline: new (options: Record<string, unknown>) => AMapOverlay

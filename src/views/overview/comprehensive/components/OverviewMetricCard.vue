@@ -14,7 +14,7 @@ defineProps<{
     </div>
     <div class="overview-metric-copy">
       <span class="overview-metric-label">{{ metric.label }}</span>
-      <strong class="overview-metric-value">
+      <strong class="overview-metric-value" :title="`${metric.value} ${metric.suffix}`">
         {{ metric.value }}
         <small>{{ metric.suffix }}</small>
       </strong>

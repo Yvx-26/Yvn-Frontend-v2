@@ -4,7 +4,7 @@ import type { CableLine, CableLineState, CableLineStatus } from './types'
 
 // 地图、图例和拓扑共用线路颜色与虚实线约定。
 export const cableLineStyles = {
-  normal: { label: '运行正常', color: '#22c55e', dashed: false },
+  normal: { label: '运行正常', color: '#40cbd4', dashed: false },
   warning: { label: '通信预警', color: '#f5a623', dashed: false },
   draft: { label: '待接入', color: '#9aabb9', dashed: true },
   fault: { label: '电缆故障', color: '#ff5268', dashed: false },

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useInfrastructureStore } from '@/stores/infrastructure'
+import { resolveCableLineState } from '@/domain/map/lines'
 import { computed } from 'vue'
 import type {
   ManagedDevice,
@@ -26,6 +28,8 @@ const latencyText = computed(() =>
 const signalText = computed(() =>
   props.device.signalDbm === null ? '--' : `${props.device.signalDbm} dBm`,
 )
+const infrastructure = useInfrastructureStore()
+const lineStatus = computed(() => props.line ? resolveCableLineState(props.line, infrastructure.devices).status : undefined)
 </script>
 
 <template>
@@ -38,7 +42,7 @@ const signalText = computed(() =>
       <i class="device-config-state-dot" :class="`is-${device.state}`"></i>
     </header>
 
-    <DeviceLocationMap :device="device" :line="line" :location-device="locationDevice" />
+    <DeviceLocationMap :line-status="lineStatus" :device="device" :line="line" :location-device="locationDevice" />
 
     <section class="device-config-status-section">
       <h3>通信链路</h3>

@@ -8,7 +8,6 @@ defineProps<{
 
 defineEmits<{
   close: []
-  locate: []
 }>()
 </script>
 
@@ -27,41 +26,30 @@ defineEmits<{
         <div>
           <i class="is-fault"></i><strong>{{ selection.fault.title }}</strong>
         </div>
-        <span>严重</span>
       </div>
-      <p>
-        由 {{ selection.fault.between[0] }} 与
-        {{ selection.fault.between[1] }} 区间监测数据综合定位。
-      </p>
       <dl>
         <div>
-          <dt>故障区间</dt>
-          <dd>{{ selection.fault.between.join(' — ') }}</dd>
+          <dt>参考设备</dt>
+          <dd>{{ selection.fault.referenceDevice ?? '未提供' }}</dd>
         </div>
         <div>
-          <dt>参考距离</dt>
+          <dt>距参考设备</dt>
           <dd class="is-danger">{{ selection.fault.distanceFromDevice }}</dd>
         </div>
-        <div>
-          <dt>定位时间</dt>
-          <dd>{{ selection.fault.occurredAt }}</dd>
-        </div>
-        <div>
-          <dt>定位状态</dt>
-          <dd>{{ selection.fault.locationStatus }}</dd>
-        </div>
-        <div>
-          <dt>算法结果</dt>
-          <dd>{{ selection.fault.confidence }}</dd>
-        </div>
-        <div>
-          <dt>事件编号</dt>
-          <dd>{{ selection.fault.id }}</dd>
-        </div>
       </dl>
-      <button type="button" class="fault-detail-primary" @click="$emit('locate')">
-        进入实时定位
-      </button>
+      <RouterLink
+        v-if="selection.fault.waveform"
+        class="fault-detail-primary"
+        :to="{
+          path: '/analysis/waves',
+          query: {
+            device: selection.fault.waveform.device,
+            frame: selection.fault.waveform.frameId,
+          },
+        }"
+      >
+        查看波形 · #{{ selection.fault.waveform.frameId }}
+      </RouterLink>
     </div>
 
     <div v-else class="fault-map-detail-body">

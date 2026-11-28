@@ -60,7 +60,6 @@
 .map-layer-map .amap-copyright,
 .map-layer-map .amap-logo {
   z-index: 7 !important;
-  opacity: 0.52;
 }
 
 .map-layers-service-state {
@@ -455,14 +454,13 @@
   position: absolute;
   z-index: 9;
   top: 15px;
-  left: 50%;
+  right: 16px;
   display: flex;
   overflow: hidden;
   background: rgba(7, 28, 48, 0.92);
   border: 1px solid rgba(69, 151, 199, 0.32);
   border-radius: 5px;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
-  transform: translateX(-50%);
 }
 
 .map-layer-tools button {
@@ -558,10 +556,10 @@
   max-width: min(360px, calc(100% - 32px));
   padding: 4px 8px;
   border-radius: 4px;
-  color: #c7dae8;
-  background: rgba(7, 24, 43, 0.92);
   font-size: 12px;
   overflow-wrap: anywhere;
+  color: var(--map-overlay-text);
+  background: var(--map-overlay-bg);
 }
 
 .map-layer-device-marker {

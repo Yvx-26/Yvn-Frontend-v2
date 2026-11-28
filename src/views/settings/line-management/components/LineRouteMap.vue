@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { BoundLineDevice } from '../../../../domain/infrastructure/types'
+import { baseMapStyle, useBaseLayers, usePreviewLayers } from '@/integrations/amap/layers'
+import type { CableLineStatus } from '@/domain/map/types'
 import { loadAmap } from '../../../../integrations/amap/loader'
 import { nodeMarkerContent } from '../../../../integrations/amap/markers'
 import { cableStroke } from '../../../../integrations/amap/cable-lines'
@@ -11,6 +13,7 @@ import type {
 } from '../../../../integrations/amap/types'
 
 const props = defineProps<{
+  lineStatus?: CableLineStatus
   devices: BoundLineDevice[]
   selectedDeviceId: string
 }>()
@@ -19,6 +22,8 @@ const emit = defineEmits<{
   'select-device': [deviceId: string]
 }>()
 
+const bindBase = useBaseLayers()
+const layers = usePreviewLayers(() => props.lineStatus)
 const mapContainer = ref<HTMLElement>()
 const isLoading = ref(true)
 const loadError = ref('')
@@ -50,6 +55,8 @@ function createDeviceContent(device: BoundLineDevice) {
 }
 
 function clearMap() {
+  bindBase()
+  layers.clear()
   map?.destroy()
   map = undefined
   markerElements.clear()
@@ -85,7 +92,7 @@ async function initializeMap() {
     map = new AMapApi.Map(mapContainer.value, {
       center,
       zoom: 12,
-      mapStyle: 'amap://styles/darkblue',
+      mapStyle: baseMapStyle(),
       resizeEnable: true,
       showLabel: true,
       viewMode: '2D',
@@ -93,7 +100,7 @@ async function initializeMap() {
 
     if (orderedDevices.length >= 2) {
       overlays.push(
-        new AMapApi.Polyline({
+        layers.track(new AMapApi.Polyline({
           path: orderedDevices.map((device) => device.coordinate),
           ...cableStroke('draft'),
           strokeOpacity: 0.95,
@@ -101,7 +108,7 @@ async function initializeMap() {
           lineJoin: 'round',
           lineCap: 'round',
           zIndex: 42,
-        }),
+        }), 'lines'),
       )
     }
 
@@ -117,13 +124,15 @@ async function initializeMap() {
         anchor: 'center',
         zIndex: 62,
       })
-      overlays.push(marker)
+      overlays.push(layers.track(marker, 'devices'))
     })
 
     if (overlays.length) {
       map.add(overlays)
       map.setFitView(overlays, false, [70, 90, 70, 90])
     }
+    bindBase(map, AMapApi)
+    layers.apply()
     isLoading.value = false
     syncSelectedDevice()
   } catch (error) {

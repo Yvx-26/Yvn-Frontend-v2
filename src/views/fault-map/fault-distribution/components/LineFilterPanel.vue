@@ -5,11 +5,13 @@ import { cableLineStyles } from '../../../../domain/map/lines'
 defineProps<{
   lines: CableLine[]
   selectedLineId: string
+  demo: boolean
 }>()
 
 // 将选中的线路对象传给父页，让地图焦点和状态详情同步切换。
 const emit = defineEmits<{
   select: [line: CableLine]
+  'toggle-demo': []
 }>()
 </script>
 
@@ -35,8 +37,18 @@ const emit = defineEmits<{
           <strong class="asset-truncate" :title="line.name">{{ line.name }}</strong>
           <small :title="line.statusDetail">{{ line.statusDetail }}</small>
         </span>
-        <span class="fault-line-status" :style="{ color: cableLineStyles[line.status].color }">{{ line.statusLabel }}</span>
+        <span class="fault-line-status" :style="{ color: cableLineStyles[line.status].color }">{{
+          line.statusLabel
+        }}</span>
       </button>
     </div>
+    <button
+      type="button"
+      class="fault-demo-toggle"
+      :aria-pressed="demo"
+      @click="emit('toggle-demo')"
+    >
+      {{ demo ? '返回实时线路' : '故障演示' }}
+    </button>
   </section>
 </template>

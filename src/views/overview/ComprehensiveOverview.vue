@@ -21,7 +21,6 @@ import type {
   OverviewMetric,
 } from './comprehensive/types'
 import './comprehensive/overview.css'
-import './overview-layout.css'
 
 const infrastructureStore = useInfrastructureStore()
 // 指标卡预先固定展示顺序，轮询响应只更新各项读数。
@@ -174,27 +173,25 @@ async function refreshOverview(signal: AbortSignal) {
 </script>
 
 <template>
-  <section class="overview-dashboard overview-page-layout" aria-label="综合总览数据看板">
-    <div class="overview-metrics overview-metric-grid" aria-label="核心运行指标">
-      <OverviewMetricCard v-for="metric in overviewMetrics" :key="metric.id" :metric="metric" />
-    </div>
-
-    <div class="overview-dashboard-grid overview-content-grid">
-      <div class="overview-main-column overview-primary-region overview-aligned-column">
-        <LineSituationPanel
-          :lines="infrastructureStore.lines"
-          :devices="infrastructureStore.devices"
-        />
-        <BatchMonitorPanel :batch="latestBatch" />
-      </div>
-
-      <aside
-        class="overview-side-column overview-secondary-region overview-aligned-column"
-        aria-label="设备与告警信息"
-      >
+  <section class="overview-dashboard" aria-label="综合总览数据看板">
+    <LineSituationPanel :lines="infrastructureStore.lines" :devices="infrastructureStore.devices">
+      <template #left>
+        <section class="overview-panel overview-statistics-panel" aria-label="运行概况">
+          <header class="overview-panel-header"><strong>运行概况</strong></header>
+          <div class="overview-metric-grid" aria-label="核心运行指标">
+            <OverviewMetricCard
+              v-for="metric in overviewMetrics"
+              :key="metric.id"
+              :metric="metric"
+            />
+          </div>
+        </section>
         <DeviceStatusPanel :devices="monitoredDevices" />
+      </template>
+      <template #right>
+        <BatchMonitorPanel :batch="latestBatch" />
         <AlarmPanel :alarms="latestAlarms" />
-      </aside>
-    </div>
+      </template>
+    </LineSituationPanel>
   </section>
 </template>

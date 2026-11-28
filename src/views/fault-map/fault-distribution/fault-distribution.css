@@ -43,6 +43,46 @@
   z-index: 1;
 }
 
+.fault-route-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fault-route-halo {
+  stroke: currentColor;
+  stroke-width: 9;
+  opacity: .55;
+  filter: blur(4px);
+}
+.fault-route-trail,
+.fault-route-head {
+  animation: fault-route-flow 3.2s linear infinite;
+}
+.fault-route-trail {
+  stroke-dasharray: 11 89;
+  stroke: currentColor;
+  stroke-width: 7;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.fault-route-head {
+  stroke-dasharray: 3 97;
+  animation-delay: -0.256s;
+  stroke: #fffbea;
+  stroke-width: 5;
+  filter: drop-shadow(0 0 4px white);
+}
+@keyframes fault-route-flow {
+  from { stroke-dashoffset: 0px; }
+  to { stroke-dashoffset: -100px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fault-route-trail, .fault-route-head { display: none; }
+}
+
 .fault-distribution-map .amap-container {
   background: #071a2d !important;
 }
@@ -50,7 +90,6 @@
 .fault-distribution-map .amap-copyright,
 .fault-distribution-map .amap-logo {
   z-index: 7 !important;
-  opacity: 0.58;
 }
 
 .fault-distribution-live-state {
@@ -261,125 +300,114 @@
   stroke-width: 1.7;
 }
 
+.fault-map-views {
+  display: flex;
+  border-right: 1px solid #355168;
+}
+
+.fault-map-views button {
+  width: auto;
+  padding-inline: 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.fault-map-views button[aria-pressed='true'] {
+  color: #8bf1f4;
+  background: #153d50;
+}
+
+.fault-map-views button:disabled {
+  color: #899ba7;
+  cursor: default;
+}
+
+.fault-demo-toggle {
+  display: block;
+  margin: 5px 10px 10px auto;
+  padding: 5px 10px;
+  color: #b2d8e4;
+  background: #102c40;
+  border: 1px solid #345569;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.fault-demo-toggle[aria-pressed='true'] { color: #ffcc84; }
 .fault-map-device-marker {
   position: relative;
   display: grid;
-  width: 24px;
-  height: 24px;
-  padding: 0;
+  width: 29px;
+  height: 29px;
   place-items: center;
-  color: #dcfaff;
+  padding: 0;
+  background: #0b2031;
+  border: 2px solid #53cbd6;
+  border-radius: 50%;
+  color: #edf6fa;
   cursor: pointer;
-  background: #08263f;
-  border: 2px solid #2fdef8;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 4px rgba(47, 222, 248, 0.08),
-    0 0 12px rgba(47, 222, 248, 0.64);
 }
-
-.fault-map-device-marker::before {
+.fault-map-device-marker > i { font: 600 14px Consolas, monospace; }
+.fault-map-device-marker.is-warning { border-color: #f5a623; }
+.fault-map-device-marker.is-offline { border-color: #889aa9; }
+.fault-map-device-marker.show-endpoint[data-endpoint]::after {
   position: absolute;
-  inset: -6px;
-  content: '';
-  border: 1px solid rgba(47, 222, 248, 0.56);
-  border-radius: 50%;
-  animation: fault-device-pulse 2.6s ease-out infinite;
+  bottom: calc(100% + 5px);
+  padding: 3px 7px;
+  background: #102536;
+  color: #e8f6fa;
+  border-radius: 3px;
+  font: 14px/1.4 'Microsoft YaHei UI', sans-serif;
+  white-space: nowrap;
+  content: attr(data-endpoint);
 }
-
-.fault-map-device-marker > i {
-  font: 700 10px Consolas, monospace;
-}
-
-.fault-map-device-marker.is-warning {
-  border-color: #f5a623;
-  box-shadow:
-    0 0 0 4px rgba(245, 166, 35, 0.08),
-    0 0 12px rgba(245, 166, 35, 0.7);
-}
-
-.fault-map-device-marker.is-warning::before {
-  border-color: rgba(245, 166, 35, 0.6);
-}
-
-.fault-map-device-marker.is-warning > i {
-  color: #ffe3a4;
-}
-
-.fault-map-device-marker.is-offline {
-  border-color: #718797;
-  box-shadow: 0 0 0 4px rgba(113, 135, 151, 0.08);
-}
-
-.fault-map-device-marker.is-offline::before {
-  display: none;
-}
-
-.fault-map-device-marker.is-offline > i {
-  color: #c8d8e4;
-}
-
 .fault-map-fault-marker {
   position: relative;
-  display: flex;
-  min-width: 184px;
-  min-height: 48px;
-  align-items: center;
-  padding: 7px 10px 7px 38px;
-  color: #fff1f3;
-  text-align: left;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: none;
   cursor: pointer;
-  background: rgba(39, 20, 32, 0.95);
-  border: 1px solid rgba(255, 82, 104, 0.68);
-  border-radius: 6px;
-  box-shadow:
-    0 12px 26px rgba(0, 0, 0, 0.26),
-    0 0 18px rgba(255, 82, 104, 0.12);
 }
-
-.fault-map-fault-marker > i {
-  position: absolute;
-  top: 50%;
-  left: 16px;
-  width: 12px;
-  height: 12px;
+.fault-map-fault-marker > i,
+.fault-distribution-legend i.is-fault {
   background: #ff5268;
-  border: 2px solid #ffe4e8;
-  border-radius: 50%;
-  box-shadow: 0 0 10px rgba(255, 82, 104, 0.92);
-  transform: translateY(-50%);
+  border-radius: 1px;
+  transform: rotate(45deg);
 }
-
-.fault-map-fault-marker > i::before,
-.fault-map-fault-marker > i::after {
+.fault-map-fault-marker > i {
+  width: 15px;
+  height: 15px;
+  border: 2px solid #ffe6e9;
+  box-shadow: 0 0 8px #ff5268;
+}
+.fault-map-fault-marker.is-pulsing::before,
+.fault-map-fault-marker.is-pulsing::after {
   position: absolute;
-  inset: -8px;
-  content: '';
-  border: 1px solid rgba(255, 82, 104, 0.7);
+  inset: 2px;
+  border: 1px solid #ff7c87;
   border-radius: 50%;
-  animation: fault-point-pulse 1.9s ease-out infinite;
+  content: '';
+  pointer-events: none;
+  animation: fault-point-pulse .85s ease-out both;
 }
-
-.fault-map-fault-marker > i::after {
-  animation-delay: 0.8s;
+.fault-map-fault-marker.is-pulsing::after { animation-delay: .32s; }
+.fault-map-fault-marker > span {
+  position: absolute;
+  bottom: 100%;
+  padding: 5px 9px;
+  background: #341d29;
+  border-radius: 4px;
+  white-space: nowrap;
+  color: #fff1f3;
+  text-align: center;
 }
-
-.fault-map-fault-marker > span,
 .fault-map-fault-marker strong,
-.fault-map-fault-marker small {
-  display: block;
-}
-
-.fault-map-fault-marker strong {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.fault-map-fault-marker small {
-  margin-top: 3px;
-  color: #c798a3;
-  font-size: 12px;
-}
+.fault-map-fault-marker small { display: block; font-size: 14px; }
+.fault-detail-primary { display: inline-flex; align-items: center; text-decoration: none; }
+.fault-map-tools button:disabled { opacity: .5; }
 
 .fault-map-loading,
 .fault-map-error {
@@ -615,7 +643,7 @@
 
 .fault-map-detail-body dt {
   color: #7893a6;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -651,23 +679,24 @@
 .fault-distribution-legend {
   position: absolute;
   right: 16px;
-  bottom: 15px;
   left: 16px;
   z-index: 9;
   display: flex;
   min-height: 40px;
   align-items: center;
   justify-content: space-between;
-  padding: 0 13px;
-  color: #819dad;
   font-size: 12px;
   font-weight: 500;
-  background: rgba(7, 24, 43, 0.91);
   border: 1px solid rgba(73, 164, 216, 0.22);
   border-radius: 6px;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
   backdrop-filter: blur(12px);
   gap: 14px;
+  color: var(--map-overlay-text);
+  background: var(--map-overlay-bg);
+  bottom: 24px;
+  flex-wrap: wrap;
+  padding: 6px 13px;
 }
 
 .fault-distribution-legend > div {
@@ -702,6 +731,13 @@
   background: #f5a623;
 }
 
+.fault-distribution-legend .fault-section-key {
+  width: 15px;
+  height: 3px;
+  border-radius: 1px;
+  background: #f5aa3c;
+}
+
 .fault-distribution-legend i.is-offline {
   background: #718797;
 }
@@ -722,17 +758,6 @@
 .fault-detail-leave-to {
   opacity: 0;
   transform: translateX(24px);
-}
-
-@keyframes fault-device-pulse {
-  0% {
-    opacity: 0.72;
-    transform: scale(0.55);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.8);
-  }
 }
 
 @keyframes fault-point-pulse {
@@ -807,9 +832,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fault-map-device-marker::before,
-  .fault-map-fault-marker > i::before,
-  .fault-map-fault-marker > i::after,
+  .fault-map-fault-marker.is-pulsing::before,
+  .fault-map-fault-marker.is-pulsing::after { content: none; }
+  .fault-map-fault-marker.is-pulsing::before,
+  .fault-map-fault-marker.is-pulsing::after,
   .fault-distribution-live-state i,
   .fault-map-loading span {
     animation: none;

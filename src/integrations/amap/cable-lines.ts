@@ -19,6 +19,7 @@ export function cableStroke(status: CableLineStatus, selected = false) {
 }
 
 export interface CableLabelRoute {
+  faultPosition?: Coordinate
   path: Coordinate[]
   name: string
   statusLabel: string
@@ -81,6 +82,7 @@ export function createCableLabelLayer(map: AMapMapInstance, container: HTMLEleme
     'zoomchange',
     'zoomend',
     'rotatechange',
+    'pitchchange',
     'resize',
   ]
 
@@ -101,6 +103,12 @@ export function createCableLabelLayer(map: AMapMapInstance, container: HTMLEleme
       .flat()
       .map(({ x, y }) => ({ left: x - 16, top: y - 16, right: x + 16, bottom: y + 16 }))
       .filter((box) => overlaps(box, viewport))
+    // 故障菱形上方还显示类型和距离，给这两行文字预留空间。
+    for (const route of routes) {
+      if (!route.faultPosition) continue
+      const { x, y } = map.lngLatToContainer(route.faultPosition)
+      occupied.push({ left: x - 72, right: x + 72, top: y - 66, bottom: y + 14 })
+    }
     entries.forEach(({ index, label }) => {
       const width = label.offsetWidth
       const height = label.offsetHeight

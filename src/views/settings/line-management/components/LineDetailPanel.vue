@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useInfrastructureStore } from '@/stores/infrastructure'
+import { resolveCableLineState } from '@/domain/map/lines'
 import type { ManagedLine } from '../../../../domain/infrastructure/types'
 import LineRouteMap from './LineRouteMap.vue'
 
@@ -12,6 +15,8 @@ defineProps<{
 const emit = defineEmits<{
   'select-device': [deviceId: string]
 }>()
+const infrastructure = useInfrastructureStore()
+const lineStatus = computed(() => line.value ? resolveCableLineState(line.value, infrastructure.devices).status : undefined)
 </script>
 
 <template>
@@ -54,7 +59,7 @@ const emit = defineEmits<{
       </label>
     </form>
 
-    <LineRouteMap
+    <LineRouteMap :line-status="lineStatus"
       :devices="line.devices"
       :selected-device-id="selectedDeviceId"
       @select-device="emit('select-device', $event)"

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { activeCableStatuses, cableLineStyles } from '../../../../domain/map/lines'
 import type { CableLineStatus } from '../../../../domain/map/types'
 import { baseMapOptions, layerItems } from '../data'
-import type { BaseMapType, LayerVisibility, MapLayerKey, StatusVisibility } from '../types'
+import type { BaseMapType, LayerVisibility, MapLayerKey, StatusVisibility } from '@/domain/map/layers'
 
 const props = defineProps<{
   baseMap: BaseMapType
@@ -22,6 +22,7 @@ const enabledCount = computed(
   () => layerItems.filter((item) => props.layerVisibility[item.id]).length,
 )
 
+const filterStatuses = [...activeCableStatuses, 'fault'] as const
 </script>
 
 <template>
@@ -66,7 +67,7 @@ const enabledCount = computed(
     <section class="map-layer-control-section">
       <h3>线路状态筛选</h3>
       <div class="map-layer-status-options">
-        <label v-for="status in activeCableStatuses" :key="status">
+        <label v-for="status in filterStatuses" :key="status">
           <input
             type="checkbox"
             :style="{ accentColor: cableLineStyles[status].color }"

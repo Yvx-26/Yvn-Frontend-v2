@@ -702,7 +702,6 @@
 .device-config-location-map .amap-logo,
 .device-config-location-map .amap-copyright {
   z-index: 7 !important;
-  opacity: 0.5;
 }
 
 .device-config-map-loading,
@@ -757,27 +756,36 @@
   color: #738ea1;
 }
 
+.device-config-map-top {
+  position: absolute;
+  z-index: 8;
+  inset: 10px 10px auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
 .device-config-map-source,
 .device-config-map-coordinate,
 .device-config-map-focus {
-  position: absolute;
   z-index: 8;
-  color: #a1bacb;
+  color: var(--map-overlay-text);
   font-size: 12px;
-  background: rgba(7, 28, 48, 0.92);
+  background: var(--map-overlay-bg);
   border: 1px solid rgba(69, 151, 199, 0.3);
   border-radius: 4px;
 }
 
 .device-config-map-source {
-  top: 10px;
-  left: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 6px 8px;
 }
 
 .device-config-map-focus {
-  top: 10px;
-  right: 10px;
+  pointer-events: auto;
+  flex-shrink: 0;
   display: flex;
   min-height: 29px;
   align-items: center;
@@ -797,8 +805,9 @@
 }
 
 .device-config-map-coordinate {
+  position: absolute;
   right: 10px;
-  bottom: 10px;
+  bottom: 22px;
   padding: 6px 8px;
   font-family: Consolas, monospace;
 }
