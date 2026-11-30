@@ -66,14 +66,27 @@ watch(filteredDevices, (devices) => {
     emit('select', devices[0]!.id)
   }
 })
+// 从总览或旧地址切换设备时，让列表同步显示该设备所在的筛选范围。
+watch(
+  () => props.selectedDeviceId,
+  (id) => {
+    if (
+      props.devices.some((device) => device.id === id) &&
+      !filteredDevices.value.some((device) => device.id === id)
+    ) {
+      activeFilter.value = 'all'
+      searchText.value = ''
+    }
+  },
+)
 </script>
 
 <template>
-  <aside class="device-monitor-list-panel">
+  <section class="device-monitor-list-panel" aria-label="设备运行列表">
     <header>
       <div>
-        <strong>设备列表</strong>
-        <span>按设备类型快速筛选</span>
+        <strong>设备运行列表</strong>
+        <span>选择设备查看详情</span>
       </div>
       <em>{{ filteredDevices.length }} 台</em>
     </header>
@@ -81,10 +94,11 @@ watch(filteredDevices, (devices) => {
     <div class="device-monitor-list-tools">
       <div class="device-monitor-filters">
         <button
-          v-for="filter in (['all', 'monitor', 'locator', 'integrated'] as const)"
+          v-for="filter in ['all', 'monitor', 'locator', 'integrated'] as const"
           :key="filter"
           type="button"
           :class="{ 'is-active': activeFilter === filter }"
+          :aria-pressed="activeFilter === filter"
           @click="activeFilter = filter"
         >
           {{
@@ -101,43 +115,70 @@ watch(filteredDevices, (devices) => {
 
       <label class="device-monitor-search">
         <svg><use href="#icon-wave-search" /></svg>
-        <input v-model="searchText" type="search" placeholder="搜索设备编号或线路" />
+        <input
+          v-model="searchText"
+          type="search"
+          placeholder="搜索设备编号、名称或线路"
+          aria-label="搜索设备"
+        />
       </label>
     </div>
 
-    <div class="device-monitor-device-list">
-      <button
-        v-for="device in filteredDevices"
-        :key="device.id"
-        type="button"
-        :class="{ 'is-active': device.id === selectedDeviceId }"
-        @click="emit('select', device.id)"
-      >
-        <span class="device-monitor-list-icon">
-          <svg>
-            <use
-              :href="
-                device.category === 'monitor'
-                  ? '#icon-wave-live'
-                  : device.category === 'locator'
-                    ? '#icon-crosshair'
-                    : '#icon-device-monitor'
-              "
-            />
-          </svg>
-        </span>
-        <span class="device-monitor-list-copy">
-          <strong class="asset-identifier asset-truncate" :title="device.id">{{ device.id }}</strong>
-          <small class="asset-truncate" :title="lineName(device.lineId)">{{ categoryLabels[device.category] }} · {{ lineName(device.lineId) }}</small>
-        </span>
-        <span class="device-monitor-list-state" :class="`is-${device.state}`">
-          {{ stateLabels[device.state] }}
-        </span>
-      </button>
-
-      <div v-if="filteredDevices.length === 0" class="device-monitor-list-empty">
-        未找到匹配设备
+    <div class="device-monitor-table-wrap">
+      <table v-if="filteredDevices.length" class="device-monitor-table">
+        <thead>
+          <tr>
+            <th>设备</th>
+            <th>设备类型</th>
+            <th>所属线路</th>
+            <th>安装位置</th>
+            <th>状态</th>
+            <th>最后上报</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="device in filteredDevices"
+            :key="device.id"
+            :class="{ 'is-selected': device.id === selectedDeviceId }"
+            :data-device-id="device.id"
+            @click="emit('select', device.id)"
+          >
+            <td>
+              <button
+                type="button"
+                class="device-monitor-device-name"
+                :aria-pressed="device.id === selectedDeviceId"
+                @click.stop="emit('select', device.id)"
+              >
+                <i
+                  class="device-monitor-state-dot"
+                  :class="`is-${device.state}`"
+                  aria-hidden="true"
+                ></i>
+                <span>
+                  <strong class="asset-identifier">{{ device.id }}</strong>
+                  <small v-if="device.name !== device.id" :title="device.name">{{
+                    device.name
+                  }}</small>
+                </span>
+              </button>
+            </td>
+            <td>{{ categoryLabels[device.category] }}</td>
+            <td :title="lineName(device.lineId)">{{ lineName(device.lineId) }}</td>
+            <td :title="device.position">{{ device.position || '--' }}</td>
+            <td>
+              <span class="device-monitor-list-state" :class="`is-${device.state}`">{{
+                stateLabels[device.state]
+              }}</span>
+            </td>
+            <td>{{ device.lastSeen || '暂无上报' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div v-else class="device-monitor-list-empty" role="status">
+        未找到匹配设备，请调整类型或搜索条件。
       </div>
     </div>
-  </aside>
+  </section>
 </template>

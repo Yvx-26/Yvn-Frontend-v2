@@ -34,13 +34,22 @@ const typeLabels = {
         :class="{ 'is-active': item.line.id === selectedLineId }"
         @click="emit('select', item.line.id)"
       >
-        <i class="line-monitor-state-dot" :style="{ background: cableLineStyles[item.status].color }"></i>
+        <i
+          class="line-monitor-state-dot"
+          :style="{ background: cableLineStyles[item.status].color }"
+        ></i>
         <span class="line-monitor-list-copy">
           <strong class="asset-truncate" :title="item.line.name">{{ item.line.name }}</strong>
-          <span :title="item.statusDetail">{{ typeLabels[item.line.type] }} · {{ item.statusLabel }}</span>
+          <span :title="item.statusDetail"
+            >{{ typeLabels[item.line.type] }} · {{ item.statusLabel }}</span
+          >
           <small>
-            <span>定位点 <b>{{ item.line.devices.length }}</b></span>
-            <span>在线 <b>{{ item.onlineCount }}/{{ item.line.devices.length || '--' }}</b></span>
+            <span
+              >定位点 <b>{{ item.line.devices.length }}</b></span
+            >
+            <span
+              >在线 <b>{{ item.onlineCount }}/{{ item.line.devices.length || '--' }}</b></span
+            >
           </small>
         </span>
       </button>

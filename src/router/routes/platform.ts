@@ -17,15 +17,16 @@ export const platformRoutes: RouteRecordRaw[] = [
         name: 'operation-situation',
         component: () => import('../../views/overview/OperationSituation.vue'),
       },
+      // 合并后的旧地址仅用于兼容收藏和历史链接，设备/线路参数继续传给监测页。
       {
         path: 'overview/lines',
         name: 'line-situation',
-        component: () => import('../../views/overview/LineSituation.vue'),
+        redirect: (to) => ({ path: '/monitoring/lines', query: to.query, hash: to.hash }),
       },
       {
         path: 'overview/devices',
         name: 'device-situation',
-        component: () => import('../../views/overview/DeviceSituation.vue'),
+        redirect: (to) => ({ path: '/monitoring/devices', query: to.query, hash: to.hash }),
       },
       {
         path: 'overview/alarms',

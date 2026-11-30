@@ -33,13 +33,6 @@ export const navigationItems: NavigationItem[] = [
         icon: 'activity',
         path: '/overview/operation',
       },
-      { id: 'line-situation', label: '线路态势', icon: 'line-status', path: '/overview/lines' },
-      {
-        id: 'device-situation',
-        label: '设备态势',
-        icon: 'device-status',
-        path: '/overview/devices',
-      },
       { id: 'realtime-alarm', label: '实时告警', icon: 'siren', path: '/overview/alarms' },
     ],
   },

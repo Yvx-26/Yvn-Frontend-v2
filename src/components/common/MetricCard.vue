@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import type { Metric } from './metric'
-// 不同态势页通过 variant 切换指标卡样式，数值、单位与状态由页面提供。
+// 指标卡统一展示数值、单位和状态色，尺寸由所在页面的样式调整。
 defineProps<{
   metric: Metric
-  variant: 'device-situation' | 'line-situation' | 'operation-situation'
 }>()
 </script>
 <template>
-  <article class="shared-metric" :class="[`${variant}-metric`, `tone-${metric.tone}`]">
-    <span class="shared-metric-icon" :class="`${variant}-metric-icon`" aria-hidden="true">
+  <article class="shared-metric" :class="`tone-${metric.tone}`">
+    <span class="shared-metric-icon" aria-hidden="true">
       <svg><use :href="`#icon-${metric.icon}`" /></svg>
     </span>
     <div>
-      <span class="shared-metric-label" :class="`${variant}-metric-label`">{{ metric.label }}</span>
+      <span class="shared-metric-label">{{ metric.label }}</span>
       <strong
         >{{ metric.value }} <small>{{ metric.suffix }}</small></strong
       >

@@ -446,23 +446,23 @@
 }
 
 @media (max-width: 1320px) {
-  .operation-situation-metric {
+  .operation-situation-page .shared-metric {
     padding-right: 11px;
     padding-left: 11px;
     grid-template-columns: 40px minmax(0, 1fr);
     gap: 10px;
   }
 
-  .operation-situation-metric-icon {
+  .operation-situation-page .shared-metric-icon {
     width: 40px;
     height: 40px;
   }
 
-  .operation-situation-metric-label {
+  .operation-situation-page .shared-metric-label {
     font-size: 13px;
   }
 
-  .operation-situation-metric strong {
+  .operation-situation-page .shared-metric strong {
     font-size: 24px;
   }
 
@@ -472,7 +472,7 @@
 }
 
 @media (max-height: 820px) {
-  .operation-situation-metric {
+  .operation-situation-page .shared-metric {
     min-height: 88px;
     padding-top: 10px;
     padding-bottom: 10px;

@@ -26,8 +26,12 @@ class FakeOverlay {
     Object.assign(this.options, options)
   }
   visible = true
-  hide() { this.visible = false }
-  show() { this.visible = true }
+  hide() {
+    this.visible = false
+  }
+  show() {
+    this.visible = true
+  }
 }
 class FakeMap {
   handlers = new Map<string, () => void>()
@@ -46,7 +50,7 @@ class FakeMap {
   }
   remove = vi.fn<(overlays: unknown) => void>()
   destroy = vi.fn<() => void>()
-  setFitView = vi.fn()
+  setFitView = vi.fn<AMapMapInstance['setFitView']>()
   pitch = 0
   getPitch() {
     return this.pitch
@@ -57,15 +61,15 @@ class FakeMap {
   setPitch(pitch: number) {
     this.pitch = pitch
   }
-  setRotation = vi.fn()
-  setStatus = vi.fn()
+  setRotation = vi.fn<AMapMapInstance['setRotation']>()
+  setStatus = vi.fn<AMapMapInstance['setStatus']>()
   setMapStyle() {}
   setFeatures() {}
   zoomIn() {}
   zoomOut() {}
 }
 const sdk = {
-  createDefaultLayer: vi.fn(() => ({})),
+  createDefaultLayer: vi.fn<() => object>(() => ({})),
   Map: FakeMap,
   Polyline: FakeOverlay,
   Marker: FakeOverlay,
@@ -83,10 +87,12 @@ const initial = () => toCableLines([line('L1', [device('D1', 'locator')])])
 
 describe('map data and lifecycle', () => {
   it('keeps the selected route, its glow and nodes in sync with shared layer controls', async () => {
-    const wrapper = mount(CableMap, { props: { lines: [exampleLine], selectedLineId: exampleLine.id } })
+    const wrapper = mount(CableMap, {
+      props: { lines: [exampleLine], selectedLineId: exampleLine.id },
+    })
     await flushPromises()
-    const route = overlays.find(item => item.options.isOutline)!
-    const node = overlays.find(item => item.options.anchor === 'center')!
+    const route = overlays.find((item) => item.options.isOutline)!
+    const node = overlays.find((item) => item.options.anchor === 'center')!
     try {
       mapLayers.layerVisibility.lines = false
       mapLayers.overlayOpacity = 43
@@ -341,7 +347,9 @@ describe('map data and lifecycle', () => {
     await wrapper.setProps({
       lines: toCableLines([{ ...managed, state: 'draft' }], [monitor]),
     })
-    const pendingRoutes = overlays.filter((item) => item.options.path && item.options.clickable !== false)
+    const pendingRoutes = overlays.filter(
+      (item) => item.options.path && item.options.clickable !== false,
+    )
     expect(pendingRoutes[pendingRoutes.length - 1]!.options).toMatchObject({
       strokeColor: cableLineStyles.draft.color,
       strokeStyle: 'dashed',

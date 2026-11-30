@@ -92,7 +92,7 @@ const { refresh, error: waveformError } = usePolling(
   () => isLive.value && Boolean(selectedDevice.value),
 )
 
-// 按可监测设备清单维护每台设备的帧状态，支持从总览携带设备编号跳入。
+// 按可监测清单维护帧缓存；原设备失效时退出其回放，按新设备重新读取波形。
 watch(
   () => monitorDevices.value.map((device) => device.id).join('|'),
   () => {
@@ -105,10 +105,12 @@ watch(
     })
     if (!monitorDevices.value.some((device) => device.id === selectedDeviceId.value)) {
       const requested = typeof route.query.device === 'string' ? route.query.device : ''
-      selectedDeviceId.value =
+      const nextId =
         monitorDevices.value.find((device) => device.id === requested)?.id ??
         monitorDevices.value[0]?.id ??
         ''
+      if (selectedDeviceId.value) selectDevice(nextId)
+      else selectedDeviceId.value = nextId
     }
   },
   { immediate: true },

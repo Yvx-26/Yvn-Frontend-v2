@@ -35,16 +35,6 @@
   grid-row: 1 / 3;
 }
 
-.overview-content-grid > .overview-list-region {
-  grid-column: 1;
-  grid-row: 1 / 3;
-}
-
-.overview-content-grid > .overview-center-region {
-  grid-column: 2 / 4;
-  grid-row: 1 / 3;
-}
-
 .overview-content-grid > .overview-aligned-column {
   display: grid;
   min-width: 0;
@@ -54,14 +44,7 @@
   gap: var(--overview-gap);
 }
 
-.overview-page-layout
-  :is(
-    .overview-panel-header,
-    .overview-wave-header,
-    .operation-situation-panel-header,
-    .line-situation-panel-header,
-    .device-situation-panel-header
-  ) {
+.overview-page-layout .operation-situation-panel-header {
   box-sizing: border-box;
   height: var(--overview-header-height);
   min-height: var(--overview-header-height);
@@ -69,40 +52,20 @@
   padding: 10px 14px;
 }
 
-.overview-page-layout .overview-wave-header {
-  padding-right: 2px;
-  padding-left: 2px;
-}
-
-.overview-page-layout .overview-metric-grid > :is(.overview-metric-card, .shared-metric) {
+.overview-page-layout .overview-metric-grid > .shared-metric {
   height: 104px;
   min-height: 104px;
 }
 
-.overview-page-layout
-  :is(.device-situation-detail, .line-situation-detail, .operation-situation-current-body) {
+.overview-page-layout .operation-situation-current-body {
   min-height: 0;
   overflow: auto;
   padding: 14px;
 }
 
-.overview-page-layout
-  :is(
-    .operation-situation-current-panel,
-    .line-situation-detail-panel,
-    .overview-side-column > .overview-panel
-  ) {
+.overview-page-layout .operation-situation-current-panel {
   display: flex;
   flex-direction: column;
-}
-
-.overview-page-layout .line-situation-detail {
-  flex: 1;
-}
-
-.overview-page-layout :is(.overview-device-list, .overview-alarm-list) {
-  min-height: 0;
-  overflow: auto;
 }
 
 .overview-page-layout .operation-situation-current-body dd {
@@ -118,15 +81,6 @@
 
   .overview-content-grid > .overview-primary-region {
     grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .overview-content-grid > .overview-list-region {
-    grid-row: 1;
-  }
-
-  .overview-content-grid > .overview-center-region {
-    grid-column: 2 / -1;
     grid-row: 1;
   }
 
@@ -148,7 +102,7 @@
     --overview-stack-height: 522px;
   }
 
-  .overview-page-layout .overview-metric-grid > :is(.overview-metric-card, .shared-metric) {
+  .overview-page-layout .overview-metric-grid > .shared-metric {
     height: 96px;
     min-height: 96px;
   }

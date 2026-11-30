@@ -93,12 +93,7 @@ usePolling(async (signal) => {
 <template>
   <section class="operation-situation-page overview-page-layout" aria-label="运行态势数据看板">
     <div class="operation-situation-metrics overview-metric-grid" aria-label="运行核心指标">
-      <MetricCard
-        variant="operation-situation"
-        v-for="metric in operationMetrics"
-        :key="metric.id"
-        :metric="metric"
-      />
+      <MetricCard v-for="metric in operationMetrics" :key="metric.id" :metric="metric" />
     </div>
 
     <div class="operation-situation-layout overview-content-grid">

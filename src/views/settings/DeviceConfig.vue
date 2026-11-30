@@ -100,6 +100,7 @@ const validationText = computed(() => {
 
 // 切换设备时复制档案到草稿，新建与撤销也从已保存状态重新开始。
 function loadDevice(device: ManagedDevice) {
+  if (isSaving.value) return
   saveError.value = ''
   selectedDeviceId.value = device.id
   editingOriginalId.value = device.id
@@ -109,6 +110,7 @@ function loadDevice(device: ManagedDevice) {
 }
 
 function createDevice() {
+  if (isSaving.value) return
   const line = infrastructureStore.lines[0]
   if (!line) return
   const id = nextAvailableId(
@@ -124,6 +126,7 @@ function createDevice() {
 }
 
 function cancelChanges() {
+  if (isSaving.value) return
   const original = infrastructureStore.devices.find(
     (device) => device.id === editingOriginalId.value,
   )
@@ -136,15 +139,18 @@ function cancelChanges() {
   }
 }
 
-// 以原编号保存草稿，成功后切换到后端确认的设备。
+// 保存固定的草稿快照，期间锁定编辑，避免回包误用后来切换的设备编号。
 async function saveChanges() {
   if (!isComplete.value || isSaving.value) return
   isSaving.value = true
   saveError.value = ''
+  const submitted = cloneDevice(draft.value)
   try {
-    await infrastructureStore.saveDevice(draft.value, editingOriginalId.value || undefined)
-    selectedDeviceId.value = draft.value.id
-    editingOriginalId.value = draft.value.id
+    await infrastructureStore.saveDevice(submitted, editingOriginalId.value || undefined)
+    const saved = infrastructureStore.devices.find((device) => device.id === submitted.id)
+    draft.value = cloneDevice(saved ?? submitted)
+    selectedDeviceId.value = submitted.id
+    editingOriginalId.value = submitted.id
     isCreating.value = false
     showSaveMessage()
   } catch (error) {
@@ -242,7 +248,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="is-primary"
-          :disabled="!infrastructureStore.lines.length"
+          :disabled="!infrastructureStore.lines.length || isSaving"
           @click="createDevice"
         >
           <span>＋</span>新增设备
@@ -266,7 +272,7 @@ onBeforeUnmount(() => {
       action-label="新增设备"
       @action="createDevice"
     />
-    <div v-else class="device-config-layout">
+    <div v-else class="device-config-layout" :inert="isSaving || undefined" :aria-busy="isSaving">
       <DeviceListPanel
         :devices="infrastructureStore.devices"
         :lines="infrastructureStore.lines"
@@ -283,7 +289,11 @@ onBeforeUnmount(() => {
         @test-connection="testConnection"
       />
 
-      <DeviceStatusPanel :device="statusDevice" :line="selectedLine" :location-device="locationDevice" />
+      <DeviceStatusPanel
+        :device="statusDevice"
+        :line="selectedLine"
+        :location-device="locationDevice"
+      />
     </div>
 
     <footer
@@ -294,7 +304,7 @@ onBeforeUnmount(() => {
         <i></i><span>{{ validationText }}</span>
       </div>
       <div>
-        <button type="button" @click="cancelChanges">取消修改</button>
+        <button type="button" :disabled="isSaving" @click="cancelChanges">取消修改</button>
         <button
           type="button"
           class="is-primary"

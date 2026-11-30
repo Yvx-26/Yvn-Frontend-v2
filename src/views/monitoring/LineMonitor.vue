@@ -1,31 +1,46 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { fetchLatestWaveform } from '../../services/telemetry-api'
 import { usePolling } from '../../composables/usePolling'
 import ModuleState from '../../components/common/ModuleState.vue'
+import RefreshNotice from '../../components/common/RefreshNotice.vue'
 import { cableLineStyles, resolveCableLineState } from '../../domain/map/lines'
 import { useInfrastructureStore } from '../../stores/infrastructure'
 import { waveformStatistics } from '../../utils/waveform'
-import LineBatchProgress from './line-monitor/components/LineBatchProgress.vue'
+import type { ManagedDevice } from '../../domain/infrastructure/types'
 import LineMonitorDevices from './line-monitor/components/LineMonitorDevices.vue'
 import LineMonitorList from './line-monitor/components/LineMonitorList.vue'
 import LineMonitorMap from './line-monitor/components/LineMonitorMap.vue'
-import type { LineBatchRuntime, LineMonitorLineView } from './line-monitor/types'
+import LineDetailPanel from './line-monitor/components/LineDetailPanel.vue'
+import LineEventPanel from './line-monitor/components/LineEventPanel.vue'
+import LineNodeTable from './line-monitor/components/LineNodeTable.vue'
+import type { LineBatchRuntime, LineEvent, LineMonitorLineView } from './line-monitor/types'
 import './line-monitor/line-monitor.css'
+import './line-monitor/line-details.css'
 
 const infrastructureStore = useInfrastructureStore()
+const route = useRoute()
+const router = useRouter()
 const batchRuntime = ref<Record<string, LineBatchRuntime>>({})
 // 首次进入时优先展示节点最近更新的线路。
-const latestLine = infrastructureStore.lines.slice().sort((left, right) => {
-  const latest = (line: (typeof infrastructureStore.lines)[number]) =>
-    line.devices
-      .map((device) => device.updatedAt || '')
-      .sort()
-      .pop() ?? ''
-  return latest(right).localeCompare(latest(left))
-})[0]
-const selectedLineId = ref(latestLine?.id ?? '')
-const selectedDeviceId = ref(latestLine?.devices[0]?.id ?? '')
+const latestLine = computed(
+  () =>
+    infrastructureStore.lines.slice().sort((left, right) => {
+      const latest = (line: (typeof infrastructureStore.lines)[number]) =>
+        line.devices
+          .map((device) => device.updatedAt || '')
+          .sort()
+          .pop() ?? ''
+      return latest(right).localeCompare(latest(left))
+    })[0],
+)
+// 总览详情和旧页面地址都可以通过 line 参数直接打开指定线路。
+const requestedLine = infrastructureStore.lines.find((line) => line.id === route.query.line)
+const selectedLineId = ref(requestedLine?.id ?? latestLine.value?.id ?? '')
+const selectedDeviceId = ref('')
+const activeView = ref<'live' | 'nodes'>('live')
+const inspectorView = ref<'devices' | 'events'>('devices')
 const isLive = ref(true)
 const refreshedAt = ref<Record<string, Date>>({})
 const snapshotMessageVisible = ref(false)
@@ -42,8 +57,47 @@ const lineViews = computed<LineMonitorLineView[]>(() =>
   }),
 )
 
+// 全网线路状态集中放在顶部，线路切换只更新选中项的地图与详情。
+const statusCounts = computed(() =>
+  Object.entries(cableLineStyles).map(([status, style]) => ({
+    status,
+    ...style,
+    count: lineViews.value.filter((item) => item.status === status).length,
+  })),
+)
+
 const currentLineView = computed(
   () => lineViews.value.find((item) => item.line.id === selectedLineId.value) ?? lineViews.value[0],
+)
+
+// 节点和监测设备合并去重，用同一份线路设备集合生成最新活动与当前异常。
+const relatedDevices = computed(() => {
+  const line = currentLineView.value?.line
+  if (!line) return []
+  const byId = new Map<string, ManagedDevice>(line.devices.map((device) => [device.id, device]))
+  for (const device of infrastructureStore.devices) {
+    if (device.lineId === line.id) byId.set(device.id, device)
+  }
+  return [...byId.values()]
+})
+const lastActivity = computed(
+  () =>
+    relatedDevices.value
+      .map((device) => infrastructureStore.lastActivityAt(device.id))
+      .filter(Boolean)
+      .sort()
+      .pop() ?? '',
+)
+const currentEvents = computed<LineEvent[]>(() =>
+  relatedDevices.value
+    .filter((device) => device.enabled && device.state !== 'online')
+    .map((device) => ({
+      id: device.id,
+      title: device.state === 'warning' ? '设备数据异常' : '设备当前离线',
+      detail: `${device.id} · ${device.lastSeen || '暂无上报'}`,
+      time: infrastructureStore.lastActivityAt(device.id)?.split(' ')[1] ?? '--',
+      level: 'warning',
+    })),
 )
 
 const currentRuntime = computed<LineBatchRuntime>(
@@ -75,9 +129,7 @@ const timeText = computed(
 
 function selectLine(lineId: string) {
   selectedLineId.value = lineId
-  const line = infrastructureStore.lines.find((item) => item.id === lineId)
-  selectedDeviceId.value =
-    line?.devices.find((device) => device.state === 'warning')?.id ?? line?.devices[0]?.id ?? ''
+  void router.replace({ query: { ...route.query, line: lineId } })
 }
 
 function toggleLive() {
@@ -163,14 +215,37 @@ onBeforeUnmount(() => {
   if (toastTimer) window.clearTimeout(toastTimer)
 })
 // 仅在实时模式下轮询，切换线路后刷新该线路的快照。
-const { refresh } = usePolling(
-  refreshLineData,
-  10000,
-  () => isLive.value && Boolean(currentLineView.value),
-)
+const {
+  refresh,
+  error: refreshError,
+  refreshing,
+} = usePolling(refreshLineData, 10000, () => isLive.value && Boolean(currentLineView.value))
 watch(selectedLineId, () => {
   void refresh(true)
 })
+watch(
+  () => route.query.line,
+  (lineId) => {
+    selectedLineId.value =
+      infrastructureStore.lines.find((line) => line.id === lineId)?.id ??
+      latestLine.value?.id ??
+      infrastructureStore.lines[0]?.id ??
+      ''
+  },
+)
+// 线路切换、节点调整或节点被删除后，修正地图和明细共同使用的选中项。
+watch(
+  () =>
+    `${currentLineView.value?.line.id}:${currentLineView.value?.line.devices.map((device) => device.id).join('|')}`,
+  () => {
+    const nodes = currentLineView.value?.line.devices ?? []
+    if (!nodes.some((device) => device.id === selectedDeviceId.value)) {
+      selectedDeviceId.value =
+        nodes.find((device) => device.state === 'warning')?.id ?? nodes[0]?.id ?? ''
+    }
+  },
+  { immediate: true },
+)
 watch(
   () => infrastructureStore.lines.map((line) => line.id).join('|'),
   () => {
@@ -188,27 +263,15 @@ watch(
       description="请在线路管理中建立线路并绑定定位设备。"
     />
     <template v-else>
-      <section class="line-monitor-summary" aria-label="当前线路摘要">
-        <div>
-          <i class="line-monitor-state-dot" :style="{ background: cableLineStyles[currentLineView.status].color }"></i>
-          <strong class="asset-truncate" :title="currentLineView.line.name">{{ currentLineView.line.name }}</strong>
-          <span>{{ currentLineView.statusLabel }} · {{ currentLineView.statusDetail }}</span>
-        </div>
-        <div>
-          <span
-            >线路长度<strong>{{ currentLineView.line.lengthM || '--' }} m</strong></span
-          >
-          <span
-            >定位点<strong>{{ currentLineView.line.devices.length }}</strong></span
-          >
-          <span>
-            在线定位点
-            <strong
-              >{{ currentLineView.onlineCount }}/{{
-                currentLineView.line.devices.length || '--'
-              }}</strong
-            >
+      <section class="line-monitor-summary" aria-label="线路监测概况与操作">
+        <div class="line-monitor-network-counts" aria-label="全网线路状态">
+          <span class="line-monitor-network-label">全网线路</span>
+          <span v-for="item in statusCounts" :key="item.status" class="line-monitor-network-count">
+            <i class="line-monitor-state-dot" :style="{ background: item.color }"></i>
+            {{ item.label }}<strong>{{ item.count }}</strong>
           </span>
+        </div>
+        <div class="line-monitor-toolbar-actions">
           <span
             >刷新时间<strong>{{ isLive ? timeText : '已暂停' }}</strong></span
           >
@@ -222,6 +285,7 @@ watch(
             </button>
           </div>
         </div>
+        <RefreshNotice :error="refreshError" :refreshing="refreshing" @retry="refresh(true)" />
       </section>
 
       <div class="line-monitor-layout">
@@ -231,23 +295,76 @@ watch(
           @select="selectLine"
         />
 
-        <div class="line-monitor-center">
-          <LineMonitorMap
-            :line="currentLineView.line"
-            :line-state="currentLineView"
-            :selected-device-id="selectedDeviceId"
-            :is-live="isLive"
-            @select-device="selectedDeviceId = $event"
-          />
-          <LineBatchProgress :runtime="currentRuntime" :is-live="isLive" />
+        <div class="line-monitor-workspace">
+          <div class="line-monitor-view-switch" role="group" aria-label="线路视图">
+            <button
+              type="button"
+              :aria-pressed="activeView === 'live'"
+              @click="activeView = 'live'"
+            >
+              实时监测
+            </button>
+            <button
+              type="button"
+              :aria-pressed="activeView === 'nodes'"
+              @click="activeView = 'nodes'"
+            >
+              节点明细
+            </button>
+          </div>
+          <div class="line-monitor-stage">
+            <div
+              class="line-monitor-center"
+              :class="{ 'is-obscured': activeView !== 'live' }"
+              :inert="activeView !== 'live' || undefined"
+              :aria-hidden="activeView !== 'live'"
+            >
+              <LineMonitorMap
+                :line="currentLineView.line"
+                :line-state="currentLineView"
+                :selected-device-id="selectedDeviceId"
+                :is-live="isLive"
+                @select-device="selectedDeviceId = $event"
+              />
+            </div>
+            <LineNodeTable
+              v-if="activeView === 'nodes'"
+              :devices="currentLineView.line.devices"
+              :selected-device-id="selectedDeviceId"
+              @select="selectedDeviceId = $event"
+            />
+          </div>
         </div>
 
-        <LineMonitorDevices
-          :devices="currentLineView.line.devices"
-          :selected-device-id="selectedDeviceId"
-          :runtime="currentRuntime"
-          @select="selectedDeviceId = $event"
-        />
+        <aside class="line-monitor-inspector" aria-label="当前线路详情">
+          <LineDetailPanel :view="currentLineView" :last-update="lastActivity" />
+          <div class="line-monitor-view-switch" role="group" aria-label="线路详情视图">
+            <button
+              type="button"
+              :aria-pressed="inspectorView === 'devices'"
+              @click="inspectorView = 'devices'"
+            >
+              节点状态
+            </button>
+            <button
+              type="button"
+              :aria-pressed="inspectorView === 'events'"
+              @click="inspectorView = 'events'"
+            >
+              当前异常 {{ currentEvents.length }}
+            </button>
+          </div>
+          <div class="line-monitor-inspector-body">
+            <LineMonitorDevices
+              v-if="inspectorView === 'devices'"
+              :devices="currentLineView.line.devices"
+              :selected-device-id="selectedDeviceId"
+              :runtime="currentRuntime"
+              @select="selectedDeviceId = $event"
+            />
+            <LineEventPanel v-else :events="currentEvents" />
+          </div>
+        </aside>
       </div>
     </template>
 

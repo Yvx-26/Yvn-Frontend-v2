@@ -201,19 +201,20 @@ describe('App', () => {
     },
   )
 
-  it.each([
-    ['/overview/operation', 'overview-primary-region'],
-    ['/overview/lines', 'overview-center-region'],
-    ['/overview/devices', 'overview-primary-region'],
-  ])('uses the shared overview grid for %s', async (path, mainClass) => {
-    const { wrapper } = await mountAt(path)
-    const page = wrapper.get('.overview-page-layout')
-    expect(page.findAll('.overview-metric-grid > article')).toHaveLength(4)
-    const content = page.get('.overview-content-grid')
-    expect(content.find(`.${mainClass}`).exists()).toBe(true)
-    expect(content.get('.overview-secondary-region').classes()).toContain('overview-aligned-column')
-    expect(content.find('.overview-list-region').exists()).toBe(path === '/overview/lines')
-  })
+  it.each([['/overview/operation', 'overview-primary-region']])(
+    'uses the shared overview grid for %s',
+    async (path, mainClass) => {
+      const { wrapper } = await mountAt(path)
+      const page = wrapper.get('.overview-page-layout')
+      expect(page.findAll('.overview-metric-grid > article')).toHaveLength(4)
+      const content = page.get('.overview-content-grid')
+      expect(content.find(`.${mainClass}`).exists()).toBe(true)
+      expect(content.get('.overview-secondary-region').classes()).toContain(
+        'overview-aligned-column',
+      )
+      expect(content.find('.overview-list-region').exists()).toBe(false)
+    },
+  )
 
   it('toggles the overview docks independently and keeps the map mounted', async () => {
     const { wrapper } = await mountAt('/overview/comprehensive')
@@ -262,14 +263,14 @@ describe('App', () => {
     expect(wrapper.get('.sidebar').classes()).toContain('expanded')
 
     const pushSpy = vi.spyOn(router, 'push')
-    const lineMenu = wrapper.get('.side-menu-item[aria-label="线路态势"]')
+    const lineMenu = wrapper.get('.side-menu-item[aria-label="运行态势"]')
     await lineMenu.trigger('click')
     await pushSpy.mock.results[0]!.value
     await flushPromises()
 
-    expect(pushSpy).toHaveBeenCalledWith('/overview/lines')
-    expect(router.currentRoute.value.path).toBe('/overview/lines')
-    expect(wrapper.get('.workspace-header h2').text()).toBe('线路态势')
+    expect(pushSpy).toHaveBeenCalledWith('/overview/operation')
+    expect(router.currentRoute.value.path).toBe('/overview/operation')
+    expect(wrapper.get('.workspace-header h2').text()).toBe('运行态势')
   })
 
   it('switches route groups and restores the last visited child route', async () => {
@@ -298,7 +299,7 @@ describe('App', () => {
   })
 
   it('provides a unique icon and route for every sidebar function', async () => {
-    const { wrapper } = await mountAt()
+    const { router, wrapper } = await mountAt()
     const symbolIds = new Set(wrapper.findAll('symbol').map((symbol) => symbol.attributes('id')))
     const children = navigationItems.flatMap((item) => item.children)
     const configuredIcons = children.map((child) => `icon-${child.icon}`)
@@ -307,6 +308,7 @@ describe('App', () => {
     expect(new Set(configuredIcons).size).toBe(configuredIcons.length)
     expect(new Set(configuredPaths).size).toBe(configuredPaths.length)
     expect(configuredIcons.filter((icon) => !symbolIds.has(icon))).toEqual([])
+    for (const child of children) expect(router.resolve(child.path).name).toBe(child.id)
   })
 
   it('renders the comprehensive overview with the real latest-frame waveform', async () => {
@@ -326,25 +328,37 @@ describe('App', () => {
     expect(wrapper.findAll('.overview-wave-latest-dot')).toHaveLength(1)
   })
 
-  it('renders the device situation and switches the selected device details', async () => {
-    const { wrapper } = await mountAt('/overview/devices')
-
-    expect(wrapper.text()).toContain('设备运行列表')
-    expect(wrapper.text()).toContain('最新帧可用率')
-    expect(wrapper.findAll('.device-situation-table tbody tr')).toHaveLength(1)
-    expect(wrapper.find('.device-situation-detail-title').text()).toContain('ZT-04')
-    expect(wrapper.findAll('[data-testid="device-frame-statistics"] article')).toHaveLength(5)
+  it('redirects a legacy device link to the merged monitor and keeps the other monitoring entries', async () => {
+    const { router, wrapper } = await mountAt('/overview/devices?device=ZT-04#events')
+    expect(router.currentRoute.value.path).toBe('/monitoring/devices')
+    expect(router.currentRoute.value.query.device).toBe('ZT-04')
+    expect(router.currentRoute.value.hash).toBe('#events')
+    expect(wrapper.get('.workspace-header h2').text()).toBe('设备监测')
+    expect(wrapper.findAll('.device-monitor-table tbody tr')).toHaveLength(1)
+    expect(wrapper.get('.device-monitor-detail-source').text()).toContain('ZT-04')
+    expect(wrapper.find('.device-monitor-telemetry-panel').exists()).toBe(false)
+    expect(wrapper.find('.device-monitor-batch-panel').exists()).toBe(false)
+    const paths = navigationItems.flatMap((item) => item.children.map((child) => child.path))
+    expect(paths).not.toContain('/overview/devices')
+    expect(paths).toContain('/monitoring/devices')
+    expect(paths).toContain('/monitoring/status')
+    expect(paths).toContain('/monitoring/links')
   })
 
-  it('renders the line situation and switches topology details by line', async () => {
-    const { wrapper } = await mountAt('/overview/lines')
+  it('redirects a legacy line detail link to the merged monitor and preserves its selection', async () => {
+    const { router, wrapper } = await mountAt('/overview/lines?line=LINE-A#nodes')
 
-    expect(wrapper.text()).toContain('线路列表')
-    expect(wrapper.text()).toContain('监测节点状态')
-    expect(wrapper.text()).not.toContain('拓扑示意')
-    expect(wrapper.findAll('.line-situation-list button')).toHaveLength(1)
-    expect(wrapper.find('.line-situation-detail-title').text()).toContain('海缆 A 段')
-    expect(wrapper.findAll('.line-situation-node-table tbody tr')).toHaveLength(1)
+    expect(router.currentRoute.value.path).toBe('/monitoring/lines')
+    expect(router.currentRoute.value.query.line).toBe('LINE-A')
+    expect(router.currentRoute.value.hash).toBe('#nodes')
+    expect(wrapper.get('.workspace-header h2').text()).toBe('线路监测')
+    expect(wrapper.findAll('.line-monitor-line-list button')).toHaveLength(1)
+    expect(wrapper.get('.line-monitor-detail-title').text()).toContain('海缆 A 段')
+    await wrapper.get('[aria-label="线路视图"] button:nth-child(2)').trigger('click')
+    expect(wrapper.findAll('.line-monitor-node-table tbody tr')).toHaveLength(1)
+    const menuLabels = navigationItems.flatMap((item) => item.children.map((child) => child.label))
+    expect(menuLabels).not.toContain('线路态势')
+    expect(menuLabels.filter((label) => label === '线路监测')).toHaveLength(1)
   })
 
   it('renders the operation situation with trend and runtime records', async () => {

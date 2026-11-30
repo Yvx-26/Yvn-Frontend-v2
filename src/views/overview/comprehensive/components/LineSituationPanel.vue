@@ -131,7 +131,7 @@ watch(
           </select>
         </label>
         <RouterLink
-          :to="{ path: '/overview/lines', query: selectedLine ? { line: selectedLine.id } : {} }"
+          :to="{ path: '/monitoring/lines', query: selectedLine ? { line: selectedLine.id } : {} }"
           >查看详情</RouterLink
         >
       </div>

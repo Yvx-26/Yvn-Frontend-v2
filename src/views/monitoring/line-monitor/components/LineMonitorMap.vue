@@ -41,13 +41,16 @@ let initializationId = 0
 
 // 按节点顺序生成路径，签名变化时才需要重建线路地图。
 const orderedDevices = computed(() =>
-  props.line.devices.filter((device) => hasCoordinate(device.coordinate)).sort((left, right) => left.sequence - right.sequence),
+  props.line.devices
+    .filter((device) => hasCoordinate(device.coordinate))
+    .sort((left, right) => left.sequence - right.sequence),
 )
 
-const lineSignature = computed(() =>
-  `${props.line.id}:${orderedDevices.value
-    .map((device) => `${device.id}:${device.sequence}:${device.coordinate.join(',')}`)
-    .join('|')}`,
+const lineSignature = computed(
+  () =>
+    `${props.line.id}:${orderedDevices.value
+      .map((device) => `${device.id}:${device.sequence}:${device.coordinate.join(',')}`)
+      .join('|')}`,
 )
 
 function createDeviceContent(device: BoundLineDevice) {
@@ -92,11 +95,18 @@ function syncMarkers() {
 
 function syncLineState() {
   routeLine?.setOptions(cableStroke(props.lineState.status, true))
-  lineLabels?.setRoutes(layerVisible('lines', props.lineState.status) ? [{
-    path: orderedDevices.value.map((device) => device.coordinate),
-    name: props.line.name,
-    statusLabel: props.lineState.statusLabel,
-  }] : [], mapLayers.overlayOpacity / 100)
+  lineLabels?.setRoutes(
+    layerVisible('lines', props.lineState.status)
+      ? [
+          {
+            path: orderedDevices.value.map((device) => device.coordinate),
+            name: props.line.name,
+            statusLabel: props.lineState.statusLabel,
+          },
+        ]
+      : [],
+    mapLayers.overlayOpacity / 100,
+  )
 }
 
 // 等待 SDK 后核对初始化序号，避免旧线路的异步任务覆盖新地图。
@@ -123,6 +133,10 @@ async function initializeMap() {
       resizeEnable: true,
       showLabel: true,
       viewMode: '2D',
+    })
+    // 底图就绪后按实际地图尺寸取景，保证首次展示也能看清整条线路。
+    map.on('complete', () => {
+      if (currentInitializationId === initializationId) focusLine()
     })
     lineLabels = createCableLabelLayer(map, mapContainer.value)
 
@@ -176,7 +190,15 @@ function focusLine() {
 watch(lineSignature, initializeMap)
 watch(() => props.selectedDeviceId, syncSelectedDevice)
 watch(() => props.line.devices, syncMarkers, { deep: true })
-watch(() => [props.lineState.status, props.line.name, layerVisible('lines', props.lineState.status), mapLayers.overlayOpacity], syncLineState)
+watch(
+  () => [
+    props.lineState.status,
+    props.line.name,
+    layerVisible('lines', props.lineState.status),
+    mapLayers.overlayOpacity,
+  ],
+  syncLineState,
+)
 onMounted(initializeMap)
 onBeforeUnmount(() => {
   initializationId += 1
@@ -195,7 +217,11 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="line-monitor-map-tools">
-        <button type="button" @click="$router.push('/fault-map/layers')" title="打开公共地图图层设置">
+        <button
+          type="button"
+          @click="$router.push('/fault-map/layers')"
+          title="打开公共地图图层设置"
+        >
           <svg><use href="#icon-layers" /></svg>地图图层
         </button>
         <button type="button" @click="focusLine">

@@ -61,6 +61,7 @@ const isComplete = computed(
 )
 
 function loadLine(line: ManagedLine) {
+  if (isSaving.value) return
   saveError.value = ''
   selectedLineId.value = line.id
   editingOriginalId.value = line.id
@@ -70,6 +71,7 @@ function loadLine(line: ManagedLine) {
 }
 
 function createLine() {
+  if (isSaving.value) return
   const id = nextAvailableId(
     'LINE',
     infrastructureStore.lines.map((line) => line.id),
@@ -83,6 +85,7 @@ function createLine() {
 }
 
 function cancelChanges() {
+  if (isSaving.value) return
   const original = infrastructureStore.lines.find((line) => line.id === editingOriginalId.value)
   if (original) loadLine(original)
   else if (infrastructureStore.lines[0]) loadLine(infrastructureStore.lines[0])
@@ -93,16 +96,17 @@ function cancelChanges() {
   }
 }
 
-// 根据节点数量确定线路状态，以原编号提交后再采用保存结果。
+// 按节点数量确定状态并提交固定快照，保存期间阻止换线或编辑导致回包写错草稿。
 async function saveChanges() {
   if (!isComplete.value || isSaving.value) return
   isSaving.value = true
   saveError.value = ''
   draft.value.state = draft.value.devices.length < 2 ? 'draft' : 'enabled'
+  const submitted = cloneLine(draft.value)
   try {
-    await infrastructureStore.saveLine(draft.value, editingOriginalId.value || undefined)
-    const saved = infrastructureStore.lines.find((line) => line.id === draft.value.id)
-    if (saved) draft.value = cloneLine(saved)
+    await infrastructureStore.saveLine(submitted, editingOriginalId.value || undefined)
+    const saved = infrastructureStore.lines.find((line) => line.id === submitted.id)
+    draft.value = cloneLine(saved ?? submitted)
     isCreating.value = false
     selectedLineId.value = draft.value.id
     editingOriginalId.value = draft.value.id
@@ -188,7 +192,7 @@ onBeforeUnmount(() => {
         <button type="button" disabled title="批量导入尚未开放">
           <svg><use href="#icon-download" /></svg>批量导入（未开放）
         </button>
-        <button type="button" class="is-primary" @click="createLine">
+        <button type="button" class="is-primary" :disabled="isSaving" @click="createLine">
           <span>＋</span>新增线路
         </button>
       </div>
@@ -201,7 +205,7 @@ onBeforeUnmount(() => {
       action-label="新增线路"
       @action="createLine"
     />
-    <div v-else class="line-management-layout">
+    <div v-else class="line-management-layout" :inert="isSaving || undefined" :aria-busy="isSaving">
       <LineListPanel
         :lines="displayedLines"
         :selected-line-id="selectedLineId"
@@ -242,7 +246,7 @@ onBeforeUnmount(() => {
         </span>
       </div>
       <div>
-        <button type="button" @click="cancelChanges">取消修改</button>
+        <button type="button" :disabled="isSaving" @click="cancelChanges">取消修改</button>
         <button
           type="button"
           class="is-primary"
