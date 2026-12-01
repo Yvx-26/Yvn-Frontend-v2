@@ -5,13 +5,16 @@ import { deviceLabel, isExample } from '@/domain/analysis/measurement'
 import '../analysis.css'
 
 const props = defineProps<{ library?: boolean; archive?: boolean }>()
+const emit = defineEmits<{ 'select-device': [device: string] }>()
 const store = useAnalysisStore()
 // 记录页可以直接回看归档快照，其他页面共享同一个设备目录与分页游标。
 onMounted(() => {
   if (!props.archive) store.initialize()
 })
 function chooseDevice(e: Event) {
-  void store.selectDevice((e.target as HTMLSelectElement).value)
+  const device = (e.target as HTMLSelectElement).value
+  void store.selectDevice(device)
+  emit('select-device', device)
 }
 function chooseFrame(e: Event) {
   const value = (e.target as HTMLSelectElement).value
@@ -23,9 +26,15 @@ function chooseFrame(e: Event) {
     <!-- 设备与记录选择只切换数据源，模型解析始终由用户手动触发。 -->
     <div v-if="!archive" class="an-source">
       <div class="an-controls">
-        <label
+        <label class="an-device-selector"
           >设备<select :value="store.device" @change="chooseDevice">
             <option v-if="!store.device" value="">选择设备</option>
+            <option
+              v-else-if="!isExample(store.device) && !store.devices.includes(store.device)"
+              :value="store.device"
+            >
+              {{ deviceLabel(store.device) }}（当前链接）
+            </option>
             <optgroup v-if="store.devices.length" label="上传设备">
               <option v-for="id in store.devices" :key="id" :value="id">
                 {{ deviceLabel(id) }}
@@ -37,14 +46,16 @@ function chooseFrame(e: Event) {
             </optgroup>
           </select></label
         >
-        <label v-if="!library"
+        <label v-if="!library" class="an-record-selector"
           >当前记录<select :value="store.currentId ?? ''" @change="chooseFrame">
             <option value="">选择上传记录</option>
             <option v-for="r in store.rows" :key="r.id" :value="r.id">
-              #{{ r.id }} · {{ r.phase }} · {{ r.time }}
+              #{{ r.id }} · {{ r.phase }} · {{ r.time.replace('T', ' ') }}
             </option>
           </select></label
         >
+        <!-- 对比页在同一选择栏补充参考记录，设备和主记录仍共用目录与读取逻辑。 -->
+        <slot name="source-extra" />
         <button
           v-if="!library && store.next != null"
           :disabled="store.loadingRows"

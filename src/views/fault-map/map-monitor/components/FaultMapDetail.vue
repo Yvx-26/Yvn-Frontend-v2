@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { MapSelection } from '../../../../domain/map/types'
+import { RouterLink } from 'vue-router'
 
-// 根据选中对象的 kind 显示故障信息或定位节点详情，点击操作交回父页。
+// 设备展示实时坐标；故障展示事件、参考区段与原始帧入口，解析页按确切帧号打开。
 defineProps<{
   selection: Exclude<MapSelection, null>
 }>()
@@ -15,7 +16,7 @@ defineEmits<{
   <aside class="fault-map-detail" aria-live="polite">
     <header>
       <div>
-        <strong>{{ selection.kind === 'fault' ? '故障定位详情' : '定位设备详情' }}</strong>
+        <strong>{{ selection.kind === 'fault' ? '故障事件详情' : '定位设备详情' }}</strong>
         <span class="asset-label">{{ selection.line.name }}</span>
       </div>
       <button type="button" aria-label="关闭详情" @click="$emit('close')">×</button>
@@ -29,6 +30,24 @@ defineEmits<{
       </div>
       <dl>
         <div>
+          <dt>事件编号</dt>
+          <dd :title="selection.fault.id">{{ selection.fault.id }}</dd>
+        </div>
+        <div class="map-detail-wide">
+          <dt>发生时间</dt>
+          <dd :title="selection.fault.occurredAt">{{ selection.fault.occurredAt || '未提供' }}</dd>
+        </div>
+        <div>
+          <dt>定位状态</dt>
+          <dd>{{ selection.fault.locationStatus }}</dd>
+        </div>
+        <div class="map-detail-wide">
+          <dt>故障区段</dt>
+          <dd :title="selection.fault.between.join(' 至 ')">
+            {{ selection.fault.between.join(' 至 ') }}
+          </dd>
+        </div>
+        <div>
           <dt>参考设备</dt>
           <dd>{{ selection.fault.referenceDevice ?? '未提供' }}</dd>
         </div>
@@ -41,15 +60,18 @@ defineEmits<{
         v-if="selection.fault.waveform"
         class="fault-detail-primary"
         :to="{
-          path: '/analysis/waves',
+          path: '/analysis/workbench',
           query: {
-            device: selection.fault.waveform.device,
+            device: /^(live:|v5:)/.test(selection.fault.waveform.device)
+              ? selection.fault.waveform.device
+              : 'live:' + selection.fault.waveform.device,
             frame: selection.fault.waveform.frameId,
           },
         }"
       >
-        查看波形 · #{{ selection.fault.waveform.frameId }}
+        进入解析工作台 · #{{ selection.fault.waveform.frameId }}
       </RouterLink>
+      <p v-else>该事件尚未关联上传记录，关联后可进入波形解析。</p>
     </div>
 
     <div v-else class="fault-map-detail-body">
@@ -87,6 +109,14 @@ defineEmits<{
           <dd>{{ selection.device.lastUpload }}</dd>
         </div>
       </dl>
+      <div class="map-detail-links">
+        <RouterLink :to="{ name: 'device-monitor', query: { device: selection.device.id } }"
+          >设备监测</RouterLink
+        >
+        <RouterLink :to="{ name: 'line-monitor', query: { line: selection.line.id } }"
+          >线路监测</RouterLink
+        >
+      </div>
     </div>
   </aside>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CableLineLegend from '../../../../components/common/CableLineLegend.vue'
+import MapLayerSettings from '@/components/map/MapLayerSettings.vue'
 import type { BoundLineDevice, ManagedLine } from '../../../../domain/infrastructure/types'
 import { hasCoordinate } from '../../../../domain/infrastructure/helpers'
 import type { CableLineState } from '../../../../domain/map/types'
@@ -31,6 +32,7 @@ const layers = usePreviewLayers(() => props.lineState.status)
 const mapContainer = ref<HTMLElement>()
 const isLoading = ref(true)
 const loadError = ref('')
+const settingsOpen = ref(false)
 const markerElements = new Map<string, HTMLElement>()
 const overlays: AMapOverlay[] = []
 let routeLine: AMapOverlay | undefined
@@ -219,16 +221,18 @@ onBeforeUnmount(() => {
       <div class="line-monitor-map-tools">
         <button
           type="button"
-          @click="$router.push('/fault-map/layers')"
-          title="打开公共地图图层设置"
+          @click="settingsOpen = !settingsOpen"
+          :aria-expanded="settingsOpen"
+          title="地图显示设置"
         >
-          <svg><use href="#icon-layers" /></svg>地图图层
+          <svg><use href="#icon-layers" /></svg>地图设置
         </button>
         <button type="button" @click="focusLine">
           <svg><use href="#icon-crosshair" /></svg>线路全景
         </button>
       </div>
     </div>
+    <MapLayerSettings v-if="settingsOpen" @close="settingsOpen = false" />
 
     <div v-if="isLoading" class="line-monitor-map-loading">
       <i></i><span>正在加载线路地图</span>

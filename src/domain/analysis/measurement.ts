@@ -157,6 +157,11 @@ export interface WaveSnapshot {
   cursors: Cursors
   prediction: Prediction | null
 }
+// 共享绘图区的坐标范围，用于双帧联动；不改变原始采样点和保存的解析结果。
+export interface WaveViewport {
+  x: [number, number]
+  y: [number, number]
+}
 export function origin(s: WaveSnapshot | null) {
   if (!s) return null
   return validPoint(s.cursors.a, s.wave.samples.length)

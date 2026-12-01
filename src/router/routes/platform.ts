@@ -49,24 +49,20 @@ export const platformRoutes: RouteRecordRaw[] = [
         component: () => import('../../views/monitoring/WaveMonitor.vue'),
       },
       {
-        path: 'monitoring/links',
-        name: 'link-monitor',
-        component: () => import('../../views/monitoring/LinkMonitor.vue'),
+        path: 'fault-map/monitor',
+        name: 'map-monitor',
+        component: () => import('../../views/fault-map/MapMonitor.vue'),
       },
-      {
-        path: 'monitoring/status',
-        name: 'online-status',
-        component: () => import('../../views/monitoring/OnlineStatus.vue'),
-      },
+      // 地图功能合并后保留历史地址，图层旧入口直接展开地图上的设置面板。
       {
         path: 'fault-map/distribution',
         name: 'fault-distribution',
-        component: () => import('../../views/fault-map/FaultDistribution.vue'),
+        redirect: (to) => ({ path: '/fault-map/monitor', query: to.query, hash: to.hash }),
       },
       {
         path: 'fault-map/location',
         name: 'realtime-location',
-        component: () => import('../../views/fault-map/RealtimeLocation.vue'),
+        redirect: (to) => ({ path: '/fault-map/monitor', query: to.query, hash: to.hash }),
       },
       {
         path: 'fault-map/topology',
@@ -74,29 +70,46 @@ export const platformRoutes: RouteRecordRaw[] = [
         component: () => import('../../views/fault-map/LineTopology.vue'),
       },
       {
-        path: 'fault-map/playback',
-        name: 'fault-playback',
-        component: () => import('../../views/fault-map/FaultPlayback.vue'),
-      },
-      {
         path: 'fault-map/layers',
         name: 'map-layers',
-        component: () => import('../../views/fault-map/MapLayers.vue'),
+        redirect: (to) => ({
+          path: '/fault-map/monitor',
+          query: { ...to.query, settings: 'layers' },
+          hash: to.hash,
+        }),
       },
+      {
+        path: 'analysis/workbench',
+        name: 'analysis-workbench',
+        component: () => import('../../views/analysis/AnalysisWorkbench.vue'),
+      },
+      // 历史解析入口保留设备与帧号，并切到工作台内相应的操作步骤。
       {
         path: 'analysis/waves',
         name: 'wave-analysis',
-        component: () => import('../../views/analysis/WaveAnalysis.vue'),
+        redirect: (to) => ({
+          path: '/analysis/workbench',
+          query: { ...to.query, step: 'model' },
+          hash: to.hash,
+        }),
       },
       {
         path: 'analysis/ranging',
         name: 'ranging-analysis',
-        component: () => import('../../views/analysis/RangingAnalysis.vue'),
+        redirect: (to) => ({
+          path: '/analysis/workbench',
+          query: { ...to.query, step: 'peaks' },
+          hash: to.hash,
+        }),
       },
       {
         path: 'analysis/diagnosis',
         name: 'fault-diagnosis',
-        component: () => import('../../views/analysis/FaultDiagnosis.vue'),
+        redirect: (to) => ({
+          path: '/analysis/workbench',
+          query: { ...to.query, step: 'conclusion' },
+          hash: to.hash,
+        }),
       },
       {
         path: 'analysis/comparison',

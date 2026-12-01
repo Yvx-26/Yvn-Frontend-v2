@@ -1,4 +1,4 @@
-.fault-distribution-page {
+.map-monitor-page {
   position: relative;
   z-index: 1;
   flex: 1;
@@ -15,31 +15,41 @@
     0 10px 40px rgba(0, 0, 0, 0.1);
 }
 
-.fault-distribution-map-shell,
-.fault-distribution-map {
+.map-monitor-map-shell,
+.map-monitor-map {
   position: absolute;
   inset: 0;
 }
 
-.fault-distribution-map-shell {
+.map-monitor-map-shell {
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 45%, rgba(0, 137, 197, 0.12), transparent 34%),
-    #071a2d;
+  background: radial-gradient(circle at 50% 45%, rgba(0, 137, 197, 0.12), transparent 34%), #071a2d;
 }
 
-.fault-distribution-map-shell::after {
+.map-monitor-map-shell::after {
   position: absolute;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   content: '';
   background:
-    linear-gradient(90deg, rgba(3, 15, 28, 0.28), transparent 22%, transparent 78%, rgba(3, 15, 28, 0.18)),
-    linear-gradient(180deg, rgba(3, 15, 28, 0.1), transparent 22%, transparent 82%, rgba(3, 15, 28, 0.18));
+    linear-gradient(
+      90deg,
+      rgba(3, 15, 28, 0.28),
+      transparent 22%,
+      transparent 78%,
+      rgba(3, 15, 28, 0.18)
+    ),
+    linear-gradient(
+      180deg,
+      rgba(3, 15, 28, 0.1),
+      transparent 22%,
+      transparent 82%,
+      rgba(3, 15, 28, 0.18)
+    );
 }
 
-.fault-distribution-map {
+.map-monitor-map {
   z-index: 1;
 }
 
@@ -55,7 +65,7 @@
 .fault-route-halo {
   stroke: currentColor;
   stroke-width: 9;
-  opacity: .55;
+  opacity: 0.55;
   filter: blur(4px);
 }
 .fault-route-trail,
@@ -76,23 +86,30 @@
   filter: drop-shadow(0 0 4px white);
 }
 @keyframes fault-route-flow {
-  from { stroke-dashoffset: 0px; }
-  to { stroke-dashoffset: -100px; }
+  from {
+    stroke-dashoffset: 0px;
+  }
+  to {
+    stroke-dashoffset: -100px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fault-route-trail, .fault-route-head { display: none; }
+  .fault-route-trail,
+  .fault-route-head {
+    display: none;
+  }
 }
 
-.fault-distribution-map .amap-container {
+.map-monitor-map .amap-container {
   background: #071a2d !important;
 }
 
-.fault-distribution-map .amap-copyright,
-.fault-distribution-map .amap-logo {
+.map-monitor-map .amap-copyright,
+.map-monitor-map .amap-logo {
   z-index: 7 !important;
 }
 
-.fault-distribution-live-state {
+.map-monitor-live-state {
   position: absolute;
   top: 16px;
   left: 294px;
@@ -112,7 +129,7 @@
   gap: 7px;
 }
 
-.fault-distribution-live-state i {
+.map-monitor-live-state i {
   width: 6px;
   height: 6px;
   background: #31d381;
@@ -127,7 +144,10 @@
   left: 16px;
   z-index: 9;
   width: 264px;
-  overflow: hidden;
+  max-height: calc(100% - 100px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #34556d transparent;
   background: rgba(8, 27, 48, 0.95);
   border: 1px solid rgba(73, 164, 216, 0.3);
   border-radius: 7px;
@@ -179,6 +199,8 @@
 
 .fault-line-list {
   padding: 5px;
+  max-height: 220px;
+  overflow-y: auto;
 }
 
 .fault-line-item {
@@ -332,7 +354,88 @@
   border-radius: 4px;
   cursor: pointer;
 }
-.fault-demo-toggle[aria-pressed='true'] { color: #ffcc84; }
+.fault-demo-toggle[aria-pressed='true'] {
+  color: #ffcc84;
+}
+.map-target-selector {
+  padding: 12px;
+  border-top: 1px solid #28465b;
+}
+.map-target-counts {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: #adc9db;
+  font-size: 12px;
+}
+.map-target-counts b {
+  color: #71e3f0;
+  margin-left: 4px;
+}
+.map-target-selector label {
+  display: block;
+  color: #c2dae9;
+  font-size: 13px;
+}
+.map-target-selector select {
+  width: 100%;
+  min-height: 34px;
+  margin-top: 7px;
+  padding: 5px 8px;
+  color: #e9f6ff;
+  background: #112d42;
+  border: 1px solid #3b5e74;
+  border-radius: 4px;
+  font: inherit;
+}
+.map-target-selector p {
+  margin: 10px 0 0;
+  color: #a2bed0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.map-target-hidden {
+  margin-top: 10px;
+  color: #f5bd65;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.map-target-hidden button {
+  display: block;
+  margin-top: 6px;
+  padding: 4px 8px;
+  color: #c9eaf6;
+  background: #203c50;
+  border: 1px solid #456d86;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.fault-map-device-marker.is-selected {
+  background: #114254;
+  border-color: #b5fbff;
+  box-shadow:
+    0 0 0 5px #42dae52b,
+    0 0 16px #42dae5b0;
+}
+.map-detail-links {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.map-detail-wide {
+  grid-column: 1 / -1;
+}
+.map-detail-links a {
+  color: #7de9f7;
+  text-decoration: none;
+  font-size: 13px;
+  padding: 6px 9px;
+  border: 1px solid #35637c;
+  border-radius: 4px;
+}
+.map-monitor-page .map-layer-settings {
+  max-height: calc(100% - 150px);
+}
 .fault-map-device-marker {
   position: relative;
   display: grid;
@@ -346,9 +449,17 @@
   color: #edf6fa;
   cursor: pointer;
 }
-.fault-map-device-marker > i { font: 600 14px Consolas, monospace; }
-.fault-map-device-marker.is-warning { border-color: #f5a623; }
-.fault-map-device-marker.is-offline { border-color: #889aa9; }
+.fault-map-device-marker > i {
+  font:
+    600 14px Consolas,
+    monospace;
+}
+.fault-map-device-marker.is-warning {
+  border-color: #f5a623;
+}
+.fault-map-device-marker.is-offline {
+  border-color: #889aa9;
+}
 .fault-map-device-marker.show-endpoint[data-endpoint]::after {
   position: absolute;
   bottom: calc(100% + 5px);
@@ -356,7 +467,9 @@
   background: #102536;
   color: #e8f6fa;
   border-radius: 3px;
-  font: 14px/1.4 'Microsoft YaHei UI', sans-serif;
+  font:
+    14px/1.4 'Microsoft YaHei UI',
+    sans-serif;
   white-space: nowrap;
   content: attr(data-endpoint);
 }
@@ -372,7 +485,7 @@
   cursor: pointer;
 }
 .fault-map-fault-marker > i,
-.fault-distribution-legend i.is-fault {
+.map-monitor-legend i.is-fault {
   background: #ff5268;
   border-radius: 1px;
   transform: rotate(45deg);
@@ -391,9 +504,11 @@
   border-radius: 50%;
   content: '';
   pointer-events: none;
-  animation: fault-point-pulse .85s ease-out both;
+  animation: fault-point-pulse 0.85s ease-out both;
 }
-.fault-map-fault-marker.is-pulsing::after { animation-delay: .32s; }
+.fault-map-fault-marker.is-pulsing::after {
+  animation-delay: 0.32s;
+}
 .fault-map-fault-marker > span {
   position: absolute;
   bottom: 100%;
@@ -405,9 +520,18 @@
   text-align: center;
 }
 .fault-map-fault-marker strong,
-.fault-map-fault-marker small { display: block; font-size: 14px; }
-.fault-detail-primary { display: inline-flex; align-items: center; text-decoration: none; }
-.fault-map-tools button:disabled { opacity: .5; }
+.fault-map-fault-marker small {
+  display: block;
+  font-size: 14px;
+}
+.fault-detail-primary {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.fault-map-tools button:disabled {
+  opacity: 0.5;
+}
 
 .fault-map-loading,
 .fault-map-error {
@@ -486,7 +610,9 @@
   right: 16px;
   z-index: 10;
   width: 316px;
-  overflow: hidden;
+  max-height: calc(100% - 155px);
+  overflow-y: auto;
+  scrollbar-width: thin;
   background: rgba(8, 27, 48, 0.97);
   border: 1px solid rgba(73, 164, 216, 0.34);
   border-radius: 7px;
@@ -643,7 +769,7 @@
 
 .fault-map-detail-body dt {
   color: #7893a6;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -676,7 +802,7 @@
   background: #5be6ff;
 }
 
-.fault-distribution-legend {
+.map-monitor-legend {
   position: absolute;
   right: 16px;
   left: 16px;
@@ -699,50 +825,50 @@
   padding: 6px 13px;
 }
 
-.fault-distribution-legend > div {
+.map-monitor-legend > div {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 5px 12px;
 }
 
-.fault-distribution-legend span {
+.map-monitor-legend span {
   display: flex;
   align-items: center;
   white-space: nowrap;
   gap: 6px;
 }
 
-.fault-distribution-legend > span {
+.map-monitor-legend > span {
   display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.fault-distribution-legend i {
+.map-monitor-legend i {
   width: 7px;
   height: 7px;
   background: #31d381;
   border-radius: 50%;
 }
 
-.fault-distribution-legend i.is-warning {
+.map-monitor-legend i.is-warning {
   background: #f5a623;
 }
 
-.fault-distribution-legend .fault-section-key {
+.map-monitor-legend .fault-section-key {
   width: 15px;
   height: 3px;
   border-radius: 1px;
   background: #f5aa3c;
 }
 
-.fault-distribution-legend i.is-offline {
+.map-monitor-legend i.is-offline {
   background: #718797;
 }
 
-.fault-distribution-legend i.is-fault {
+.map-monitor-legend i.is-fault {
   background: #ff5268;
   box-shadow: 0 0 7px rgba(255, 82, 104, 0.78);
 }
@@ -788,7 +914,7 @@
     width: 244px;
   }
 
-  .fault-distribution-live-state {
+  .map-monitor-live-state {
     left: 274px;
   }
 
@@ -798,11 +924,11 @@
 }
 
 @media (max-width: 1120px) {
-  .fault-distribution-live-state {
+  .map-monitor-live-state {
     display: none;
   }
 
-  .fault-distribution-legend > div {
+  .map-monitor-legend > div {
     gap: 10px;
   }
 }
@@ -833,10 +959,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fault-map-fault-marker.is-pulsing::before,
-  .fault-map-fault-marker.is-pulsing::after { content: none; }
+  .fault-map-fault-marker.is-pulsing::after {
+    content: none;
+  }
   .fault-map-fault-marker.is-pulsing::before,
   .fault-map-fault-marker.is-pulsing::after,
-  .fault-distribution-live-state i,
+  .map-monitor-live-state i,
   .fault-map-loading span {
     animation: none;
   }

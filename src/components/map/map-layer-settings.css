@@ -1,0 +1,121 @@
+.map-layer-settings {
+  position: absolute;
+  top: 70px;
+  right: 16px;
+  z-index: 30;
+  width: 320px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 150px);
+  overflow-y: auto;
+  color: #eaf5fc;
+  background: #0b2134;
+  border: 1px solid #31556f;
+  border-radius: 8px;
+  box-shadow: 0 16px 40px #0007;
+  scrollbar-width: thin;
+  scrollbar-color: #365c75 transparent;
+}
+.map-layer-settings > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #0b2134;
+  border-bottom: 1px solid #24465e;
+}
+.map-layer-settings strong {
+  font-size: 14px;
+}
+.map-layer-settings small {
+  display: block;
+  margin-top: 5px;
+  color: #a4bed0;
+  font-size: 12px;
+}
+.map-layer-settings header button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: #d0e8f5;
+  font-size: 23px;
+  cursor: pointer;
+}
+.map-layer-settings > section {
+  padding: 13px 14px;
+  border-bottom: 1px solid #203f54;
+}
+.map-layer-settings h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #cae1f0;
+}
+.map-settings-base {
+  display: flex;
+  gap: 6px;
+}
+.map-settings-base button {
+  flex: 1;
+  padding: 7px 4px;
+  font-size: 13px;
+  color: #bdd5e5;
+  background: #112e43;
+  border: 1px solid #34546b;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.map-settings-base button[aria-pressed='true'] {
+  color: #79edfa;
+  border-color: #38c8e0;
+  background: #154052;
+}
+.map-settings-layers {
+  display: grid;
+  gap: 2px;
+}
+.map-settings-layers label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 31px;
+  color: #c0d9e9;
+  font-size: 13px;
+  cursor: pointer;
+}
+.map-layer-settings input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: #31d8f5;
+}
+.map-settings-statuses {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.map-settings-statuses label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.map-settings-opacity {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #c0d9e9;
+}
+.map-layer-settings input[type='range'] {
+  width: 100%;
+  margin: 14px 0 2px;
+  accent-color: #31d8f5;
+}
+.map-layer-settings button:focus-visible,
+.map-layer-settings input:focus-visible {
+  outline: 2px solid #79edfa;
+  outline-offset: 2px;
+}

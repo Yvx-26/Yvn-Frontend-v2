@@ -25,12 +25,15 @@ const props = defineProps<{
   selectedLineId: string
   focusRevision?: number
   activeFault?: LocatedFault
+  activeDeviceId?: string
+  settingsOpen?: boolean
 }>()
 
 const emit = defineEmits<{
   'select-line': [line: CableLine]
   'select-item': [item: MapSelection]
   'show-all': []
+  'toggle-settings': []
 }>()
 
 const bindBase = useBaseLayers()
@@ -60,8 +63,14 @@ function syncNodes() {
   nodes.forEach((entries, id) => {
     const selected = id === props.selectedLineId
     for (const { marker, device, content, level } of entries) {
+      const active = selected && props.activeDeviceId === device.id
       const adjacent = selected && props.activeFault?.between.includes(device.id)
-      if (layerVisible('devices', props.lines.find(line => line.id === id)?.status) && (zoom >= level || adjacent)) marker.show()
+      content.classList.toggle('is-selected', active)
+      if (
+        layerVisible('devices', props.lines.find((line) => line.id === id)?.status) &&
+        (zoom >= level || adjacent || active)
+      )
+        marker.show()
       else marker.hide()
       content.classList.toggle('show-endpoint', selected)
     }
@@ -168,9 +177,12 @@ function createLineOverlays(AMap: AMapNamespace, line: CableLine) {
     faultOverlays.set(line.id, faultMarker)
   }
 
-  return [...parts.map((part) => part.overlay), ...devices, area, faultOverlays.get(line.id)].filter(
-    (overlay): overlay is AMapOverlay => Boolean(overlay),
-  )
+  return [
+    ...parts.map((part) => part.overlay),
+    ...devices,
+    area,
+    faultOverlays.get(line.id),
+  ].filter((overlay): overlay is AMapOverlay => Boolean(overlay))
 }
 
 function updateLineLabels() {
@@ -179,15 +191,18 @@ function updateLineLabels() {
     ? [selected, ...props.lines.filter((line) => line !== selected)]
     : props.lines
   lineLabels?.setRoutes(
-    ordered.filter(line => layerVisible('lines', line.status)).map((line) => ({
-      name: line.name,
-      faultPosition: line.fault?.coordinate,
-      statusLabel: line.statusLabel,
-      path: line.devices
-        .slice()
-        .sort((a, b) => a.sequence - b.sequence)
-        .map((device) => device.coordinate),
-    })), mapLayers.overlayOpacity / 100,
+    ordered
+      .filter((line) => layerVisible('lines', line.status))
+      .map((line) => ({
+        name: line.name,
+        faultPosition: line.fault?.coordinate,
+        statusLabel: line.statusLabel,
+        path: line.devices
+          .slice()
+          .sort((a, b) => a.sequence - b.sequence)
+          .map((device) => device.coordinate),
+      })),
+    mapLayers.overlayOpacity / 100,
   )
 }
 
@@ -214,7 +229,7 @@ function syncSelection() {
   }
   if (layerVisible('boundary')) boundary?.show()
   else boundary?.hide()
-  boundary?.setOptions({ strokeOpacity: 0.7 * mapLayers.overlayOpacity / 100 })
+  boundary?.setOptions({ strokeOpacity: (0.7 * mapLayers.overlayOpacity) / 100 })
   syncNodes()
 }
 
@@ -232,6 +247,17 @@ function focusSelection() {
     return
   }
   const entries = nodes.get(line.id) ?? []
+  // 设备定位保留相邻节点作参照，目标节点即使在低缩放级别也保持可见。
+  const targetIndex = entries.findIndex((entry) => entry.device.id === props.activeDeviceId)
+  if (targetIndex >= 0) {
+    const neighbors = entries.slice(Math.max(0, targetIndex - 1), targetIndex + 2)
+    map.setFitView(
+      neighbors.map((entry) => entry.marker),
+      false,
+      [90, 350, 90, 310],
+    )
+    return
+  }
   const fault = props.activeFault
   const faultMarker = faultOverlays.get(line.id)
   if (fault && faultMarker) {
@@ -300,7 +326,8 @@ async function initializeMap() {
 function updateOverlays() {
   if (!map || !mapApi) return
   const previous = [
-    ...(boundary ? [boundary] : []), ...areas.values(),
+    ...(boundary ? [boundary] : []),
+    ...areas.values(),
     ...[...lineOverlays.values()].flatMap((parts) => parts.map((part) => part.overlay)),
     ...[...nodes.values()].flatMap((entries) => entries.map((n) => n.marker)),
     ...faultOverlays.values(),
@@ -312,7 +339,10 @@ function updateOverlays() {
   lineOverlays.clear()
   faultOverlays.clear()
   const overlays = props.lines.flatMap((line) => createLineOverlays(mapApi!, line))
-  boundary = coverageBoundary(mapApi, props.lines.flatMap(line => line.devices.map(node => node.coordinate)))
+  boundary = coverageBoundary(
+    mapApi,
+    props.lines.flatMap((line) => line.devices.map((node) => node.coordinate)),
+  )
   if (boundary) overlays.push(boundary)
   if (overlays.length) map.add(overlays)
   syncSelection()
@@ -327,7 +357,7 @@ watch(
   { deep: true },
 )
 watch(
-  () => [props.selectedLineId, props.focusRevision],
+  () => [props.selectedLineId, props.focusRevision, props.activeDeviceId],
   () => focusSelection(),
 )
 
@@ -344,9 +374,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="fault-distribution-map-shell">
-    <div ref="mapContainer" class="fault-distribution-map"></div>
-    <RouteGlow v-if="!isLoading && !loadError && map && selectedLine && layerVisible('lines', selectedLine.status)" :style="{ opacity: mapLayers.overlayOpacity / 100 }" :map="map" :line="selectedLine" />
+  <div class="map-monitor-map-shell">
+    <div ref="mapContainer" class="map-monitor-map"></div>
+    <RouteGlow
+      v-if="
+        !isLoading &&
+        !loadError &&
+        map &&
+        selectedLine &&
+        layerVisible('lines', selectedLine.status)
+      "
+      :style="{ opacity: mapLayers.overlayOpacity / 100 }"
+      :map="map"
+      :line="selectedLine"
+    />
 
     <div v-if="isLoading" class="fault-map-loading">
       <span></span>
@@ -393,6 +434,14 @@ onBeforeUnmount(() => {
         @click="focusSelection()"
       >
         <svg><use href="#icon-route" /></svg>
+      </button>
+      <button
+        type="button"
+        aria-label="地图设置"
+        :aria-expanded="settingsOpen ?? false"
+        @click="emit('toggle-settings')"
+      >
+        <svg><use href="#icon-layers" /></svg>
       </button>
     </div>
   </div>

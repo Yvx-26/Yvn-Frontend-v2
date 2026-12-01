@@ -46,7 +46,7 @@ function readRecords(): AnalysisRecord[] {
   return result.sort((a, b) => b.at.localeCompare(a.at))
 }
 
-// 五个路由共享选中的设备、两条波形和人工取点。数据只在明确选帧或翻页时读取。
+// 工作台、对比分析和归档页共享选帧与人工草稿，模型结果仍按设备和帧号独立保存。
 export const useAnalysisStore = defineStore('analysis', () => {
   const devices = ref<string[]>([]),
     device = ref(''),

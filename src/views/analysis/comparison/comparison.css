@@ -1,0 +1,264 @@
+.analysis-comparison-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+.analysis-comparison-page > .an-source,
+.analysis-comparison-page > .an-notice {
+  flex: none;
+  margin: 0;
+}
+.analysis-comparison-page > .an-source > .an-controls {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: minmax(160px, 0.65fr) repeat(2, minmax(230px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+}
+.analysis-comparison-page.ac-device-mode > .an-source > .an-controls {
+  grid-template-columns: minmax(160px, 0.65fr) minmax(230px, 1fr) auto;
+}
+.analysis-comparison-page .an-source label {
+  display: grid;
+  min-width: 0;
+  align-items: start;
+  gap: 4px;
+}
+.analysis-comparison-page .an-source select {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.analysis-comparison-page .an-record-selector select {
+  border-left: 2px solid var(--an-cyan);
+}
+.analysis-comparison-page .ac-reference-selector select {
+  border-left: 2px solid var(--an-amber);
+}
+.analysis-comparison-page .an-source-note {
+  flex: none;
+  align-self: end;
+  min-height: 33px;
+}
+.ac-surface {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  min-height: 590px;
+}
+.ac-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  gap: 8px 20px;
+  border-bottom: 1px solid var(--an-rule);
+}
+.ac-view-controls,
+.ac-tool-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ac-view-controls {
+  gap: 10px 20px;
+}
+.ac-tool-group {
+  gap: 7px;
+}
+.ac-tool-group > span {
+  color: var(--an-muted);
+  font-size: 12px;
+}
+.ac-plots {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.ac-plots .an-comparison-charts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 370px;
+  padding: 10px 12px;
+  gap: 12px;
+}
+.ac-plots .an-comparison-charts.is-split {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ac-plots .an-scope {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  padding: 10px 12px 6px;
+  border: 1px solid var(--an-rule);
+  border-radius: 5px;
+}
+.ac-plots .an-scope svg {
+  flex: 1;
+  height: 250px;
+  min-height: 250px;
+}
+.ac-statistics {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 8px 12px;
+  gap: 10px;
+  border-top: 1px solid var(--an-rule);
+  background: var(--an-inset);
+}
+.ac-stat-card {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--an-rule);
+  border-radius: 5px;
+  background: var(--an-bg);
+}
+.ac-stat-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+.ac-stat-title small {
+  font-size: 11px;
+}
+.ac-stat-card dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  gap: 8px;
+}
+.ac-stat-card dt {
+  color: var(--an-muted);
+  font-size: 11px;
+}
+.ac-stat-card dd {
+  margin: 1px 0 0;
+  color: var(--an-ink);
+  font:
+    600 18px/22px Consolas,
+    monospace;
+}
+.ac-stat-card dd.ac-current-value {
+  color: var(--an-cyan);
+}
+.ac-stat-card dd.ac-reference-value {
+  color: var(--an-amber);
+}
+.ac-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  gap: 8px 16px;
+  border-top: 1px solid var(--an-rule);
+}
+.ac-context {
+  display: grid;
+  flex: 1 1 350px;
+  gap: 3px;
+  color: var(--an-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.ac-save-actions {
+  justify-content: flex-end;
+  gap: 7px;
+}
+.ac-empty {
+  flex: 1;
+}
+.ac-device-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 12px;
+  gap: 12px;
+}
+.ac-device-view > .an-duo {
+  align-items: stretch;
+}
+.analysis-page .ac-device-view > .an-notice {
+  margin: 0;
+}
+.ac-device-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+@media (max-width: 1400px) {
+  .analysis-comparison-page > .an-source {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .analysis-comparison-page .an-source-note {
+    min-height: 0;
+    align-self: flex-end;
+  }
+}
+@media (max-width: 1050px) {
+  .analysis-comparison-page > .an-source > .an-controls,
+  .analysis-comparison-page.ac-device-mode > .an-source > .an-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analysis-comparison-page .an-device-selector {
+    grid-column: 1 / -1;
+  }
+  .ac-plots .an-comparison-charts.is-split {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(370px, auto));
+    min-height: 0;
+  }
+  .ac-surface.is-split {
+    flex: none;
+    min-height: 0;
+  }
+  .ac-surface.is-split .ac-plots {
+    flex: none;
+  }
+}
+@media (max-width: 760px) {
+  .analysis-comparison-page > .an-source > .an-controls,
+  .analysis-comparison-page.ac-device-mode > .an-source > .an-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ac-view-controls {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ac-statistics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ac-surface {
+    flex: none;
+    min-height: 0;
+  }
+  .ac-plots {
+    flex: none;
+  }
+  .ac-plots .an-comparison-charts {
+    flex: none;
+    grid-template-rows: minmax(370px, auto);
+    min-height: 0;
+  }
+  .ac-footer {
+    align-items: start;
+  }
+  .ac-save-actions {
+    justify-content: flex-start;
+  }
+}

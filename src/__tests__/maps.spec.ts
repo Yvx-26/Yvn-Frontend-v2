@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import CableMap from '../views/fault-map/fault-distribution/components/CableMap.vue'
-import { exampleLine } from '../views/fault-map/fault-distribution/example'
-import FaultMapDetail from '../views/fault-map/fault-distribution/components/FaultMapDetail.vue'
-import LayerMap from '../views/fault-map/map-layers/components/LayerMap.vue'
+import { createPinia } from 'pinia'
+import { createMemoryHistory } from 'vue-router'
+import { createAppRouter } from '../router'
+import { useInfrastructureStore } from '../stores/infrastructure'
+import MapMonitor from '../views/fault-map/MapMonitor.vue'
+import CableMap from '../views/fault-map/map-monitor/components/CableMap.vue'
+import { exampleLine } from '../views/fault-map/map-monitor/example'
+import FaultMapDetail from '../views/fault-map/map-monitor/components/FaultMapDetail.vue'
 import TopologyCanvas from '../views/fault-map/line-topology/components/TopologyCanvas.vue'
 import { loadAmap } from '../integrations/amap/loader'
 import { mapLayers } from '../stores/map-layers'
@@ -85,7 +89,89 @@ beforeEach(() => {
 })
 const initial = () => toCableLines([line('L1', [device('D1', 'locator')])])
 
+async function setupMonitor(path = '/fault-map/monitor') {
+  const pinia = createPinia()
+  const store = useInfrastructureStore(pinia)
+  store.devices = ['D1', 'D2', 'D3'].map((id) => device(id, 'locator'))
+  store.lines = [line('L1', store.devices)]
+  const router = createAppRouter(createMemoryHistory())
+  await router.push(path)
+  await router.isReady()
+  const wrapper = mount(MapMonitor, { global: { plugins: [pinia, router] } })
+  await flushPromises()
+  return { wrapper, store, router }
+}
+
 describe('map data and lifecycle', () => {
+  it.each(['distribution', 'location', 'layers'])(
+    'redirects the old %s entry with its target preserved',
+    async (entry) => {
+      const { wrapper, router } = await setupMonitor(`/fault-map/${entry}?line=L1&device=D2#target`)
+      expect(router.currentRoute.value.path).toBe('/fault-map/monitor')
+      expect(router.currentRoute.value.query.device).toBe('D2')
+      expect(router.currentRoute.value.hash).toBe('#target')
+      expect(wrapper.get('[aria-label="选择定位对象"]').element).toHaveProperty(
+        'value',
+        'device:D2',
+      )
+      expect(wrapper.find('.map-layer-settings').exists()).toBe(entry === 'layers')
+      expect(wrapper.getComponent(CableMap).props('activeDeviceId')).toBe('D2')
+    },
+  )
+
+  it('keeps the chosen device, its updated position and inline settings in the same map', async () => {
+    const { wrapper, store, router } = await setupMonitor()
+    try {
+      vi.spyOn(maps[0]!, 'getZoom').mockReturnValue(12)
+      await wrapper.get('[aria-label="选择定位对象"]').setValue('device:D2')
+      await flushPromises()
+      const selected = overlays.find((item) =>
+        (item.options.content as HTMLElement | undefined)?.classList.contains('is-selected'),
+      )!
+      expect(selected.visible).toBe(true)
+      expect(wrapper.get('.fault-map-detail').text()).toContain('D2')
+      expect(router.currentRoute.value.query.device).toBe('D2')
+      maps[0]!.setFitView.mockClear()
+      store.lines[0]!.devices[1]!.coordinate = [114, 35]
+      await flushPromises()
+      expect(wrapper.get('.fault-map-detail').text()).toContain('114')
+      expect(maps).toHaveLength(1)
+      expect(maps[0]!.setFitView).not.toHaveBeenCalled()
+      await wrapper.get('[aria-label="地图设置"]').trigger('click')
+      await flushPromises()
+      await wrapper.get('[aria-label="显示定位设备"]').setValue(false)
+      await flushPromises()
+      expect(mapLayers.layerVisibility.devices).toBe(false)
+      await wrapper.get('.map-layer-settings').trigger('keydown', { key: 'Escape' })
+      await flushPromises()
+      expect(wrapper.find('.map-layer-settings').exists()).toBe(false)
+      expect(wrapper.get('.map-target-hidden').text()).toContain('已隐藏')
+      await wrapper.get('.map-target-hidden button').trigger('click')
+      await flushPromises()
+      expect(mapLayers.layerVisibility.devices).toBe(true)
+      expect(wrapper.get('.fault-map-detail').text()).toContain('D2')
+      expect(maps).toHaveLength(1)
+    } finally {
+      mapLayers.layerVisibility.devices = true
+    }
+  })
+
+  it('opens an explicitly marked fault event and the exact analysis record', async () => {
+    const { wrapper } = await setupMonitor()
+    expect(wrapper.text()).toContain('当前暂无已定位故障事件')
+    await wrapper.get('.fault-demo-toggle').trigger('click')
+    await flushPromises()
+    await wrapper.get('[aria-label="选择定位对象"]').setValue('fault:example-8245')
+    await flushPromises()
+    const detail = wrapper.get('.fault-map-detail')
+    expect(detail.text()).toContain('故障事件详情')
+    expect(detail.text()).toContain('2026-08-29 15:16:11')
+    expect(detail.text()).toContain('演示定位')
+    expect(decodeURIComponent(detail.get('a.fault-detail-primary').attributes('href') ?? '')).toBe(
+      '/analysis/workbench?device=v5:A&frame=8245',
+    )
+  })
+
   it('keeps the selected route, its glow and nodes in sync with shared layer controls', async () => {
     const wrapper = mount(CableMap, {
       props: { lines: [exampleLine], selectedLineId: exampleLine.id },
@@ -236,40 +322,18 @@ describe('map data and lifecycle', () => {
     expect(map.handlers.size).toBe(0)
   })
 
-  it.each(['distribution', 'layers'] as const)(
-    '%s replaces outdated map overlays when coordinates change',
-    async (kind) => {
-      const lines = initial()
-      const wrapper =
-        kind === 'distribution'
-          ? mount(CableMap, { props: { lines, selectedLineId: 'L1' } })
-          : mount(LayerMap, {
-              props: {
-                lines,
-                baseMap: 'dark',
-                overlayOpacity: 80,
-                layerVisibility: {
-                  lines: true,
-                  devices: true,
-                  faults: true,
-                  warningAreas: true,
-                  boundary: true,
-                  labels: true,
-                },
-                statusVisibility: { normal: true, warning: true, draft: true, fault: true },
-              },
-            })
-      await flushPromises()
-      const next = initial()
-      next[0]!.devices[0]!.coordinate = [114, 35]
-      await wrapper.setProps({ lines: next })
-      await flushPromises()
-      const markers = overlays.filter((item) => item.options.position)
-      expect(markers[markers.length - 1]!.options.position).toEqual([114, 35])
-      expect(maps).toHaveLength(1)
-      expect(maps[0]!.remove).toHaveBeenCalled()
-    },
-  )
+  it('replaces outdated map overlays when coordinates change', async () => {
+    const wrapper = mount(CableMap, { props: { lines: initial(), selectedLineId: 'L1' } })
+    await flushPromises()
+    const next = initial()
+    next[0]!.devices[0]!.coordinate = [114, 35]
+    await wrapper.setProps({ lines: next })
+    await flushPromises()
+    const markers = overlays.filter((item) => item.options.position)
+    expect(markers[markers.length - 1]!.options.position).toEqual([114, 35])
+    expect(maps).toHaveLength(1)
+    expect(maps[0]!.remove).toHaveBeenCalled()
+  })
 
   it('does not create a map if the SDK resolves after unmount', async () => {
     let resolve!: (sdk: AMapNamespace) => void

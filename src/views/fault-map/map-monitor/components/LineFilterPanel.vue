@@ -42,6 +42,7 @@ const emit = defineEmits<{
         }}</span>
       </button>
     </div>
+    <slot></slot>
     <button
       type="button"
       class="fault-demo-toggle"

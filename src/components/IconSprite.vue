@@ -94,10 +94,6 @@
       <circle cx="12" cy="13" r="2" />
       <path d="M12 6v5M10 14.5l-3.5 3M14 14.5l3.5 3" />
     </symbol>
-    <symbol id="icon-replay" viewBox="0 0 24 24">
-      <path d="M4 12a8 8 0 1 0 2.4-5.7L3 9" />
-      <path d="M3 4v5h5M10 9l6 3-6 3V9Z" />
-    </symbol>
     <symbol id="icon-layers" viewBox="0 0 24 24">
       <path d="m12 3 9 5-9 5-9-5 9-5Z" />
       <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
@@ -107,14 +103,6 @@
       <path d="M2 10h3l2-5 3 10 2-7 2 4" />
       <circle cx="17" cy="16" r="4" />
       <path d="m20 19 2 2" />
-    </symbol>
-    <symbol id="icon-ruler" viewBox="0 0 24 24">
-      <path d="m4 17 13-13 4 4L8 21l-4-4Z" />
-      <path d="m13 8 3 3M10 11l2 2M7 14l3 3" />
-    </symbol>
-    <symbol id="icon-diagnosis" viewBox="0 0 24 24">
-      <path d="M12 3 4 6v5c0 5 3.4 8.3 8 10 4.6-1.7 8-5 8-10V6l-8-3Z" />
-      <path d="M8 12h2l1-3 2 6 1-3h2" />
     </symbol>
     <symbol id="icon-compare" viewBox="0 0 24 24">
       <path d="M8 3 4 7l4 4M4 7h13a3 3 0 0 1 3 3v1M16 21l4-4-4-4M20 17H7a3 3 0 0 1-3-3v-1" />

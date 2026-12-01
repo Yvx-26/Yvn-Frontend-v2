@@ -83,8 +83,8 @@ function summary(r: AnalysisRecord) {
       </div>
       <div v-else class="an-empty">
         <strong>暂无解析记录</strong>
-        <p>可从波形、测距、研判或对比页面保存结果。</p>
-        <RouterLink to="/analysis/waves">选择上传记录</RouterLink>
+        <p>可从解析工作台或对比分析保存结果。</p>
+        <RouterLink to="/analysis/workbench">选择上传记录</RouterLink>
       </div>
     </section>
     <template v-if="selected"

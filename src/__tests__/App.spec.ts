@@ -284,18 +284,21 @@ describe('App', () => {
 
     await topMenu('智能解析').trigger('click')
     await waitForNavigation()
-    expect(router.currentRoute.value.path).toBe('/analysis/waves')
+    expect(router.currentRoute.value.path).toBe('/analysis/workbench')
 
-    const diagnosisMenu = wrapper.get('.side-menu-item[aria-label="故障研判"]')
-    await diagnosisMenu.trigger('click')
+    const comparisonMenu = wrapper.get('.side-menu-item[aria-label="对比分析"]')
+    await comparisonMenu.trigger('click')
     await waitForNavigation()
-    expect(router.currentRoute.value.path).toBe('/analysis/diagnosis')
+    expect(router.currentRoute.value.path).toBe('/analysis/comparison')
 
     await topMenu('首页总览').trigger('click')
     await waitForNavigation()
     await topMenu('智能解析').trigger('click')
     await waitForNavigation()
-    expect(router.currentRoute.value.path).toBe('/analysis/diagnosis')
+    expect(router.currentRoute.value.path).toBe('/analysis/comparison')
+    expect(
+      navigationItems.find((item) => item.id === 'analysis')?.children.map((item) => item.label),
+    ).toEqual(['解析工作台', '对比分析', '解析记录'])
   })
 
   it('provides a unique icon and route for every sidebar function', async () => {
@@ -328,7 +331,7 @@ describe('App', () => {
     expect(wrapper.findAll('.overview-wave-latest-dot')).toHaveLength(1)
   })
 
-  it('redirects a legacy device link to the merged monitor and keeps the other monitoring entries', async () => {
+  it('redirects a legacy device link and only exposes the retained monitoring and map routes', async () => {
     const { router, wrapper } = await mountAt('/overview/devices?device=ZT-04#events')
     expect(router.currentRoute.value.path).toBe('/monitoring/devices')
     expect(router.currentRoute.value.query.device).toBe('ZT-04')
@@ -341,8 +344,14 @@ describe('App', () => {
     const paths = navigationItems.flatMap((item) => item.children.map((child) => child.path))
     expect(paths).not.toContain('/overview/devices')
     expect(paths).toContain('/monitoring/devices')
-    expect(paths).toContain('/monitoring/status')
-    expect(paths).toContain('/monitoring/links')
+    expect(
+      navigationItems.find((item) => item.id === 'monitor')?.children.map((item) => item.path),
+    ).toEqual(['/monitoring/lines', '/monitoring/devices', '/monitoring/waves'])
+    expect(
+      navigationItems.find((item) => item.id === 'map')?.children.map((item) => item.path),
+    ).toEqual(['/fault-map/monitor', '/fault-map/topology'])
+    for (const name of ['link-monitor', 'online-status', 'fault-playback'])
+      expect(router.hasRoute(name)).toBe(false)
   })
 
   it('redirects a legacy line detail link to the merged monitor and preserves its selection', async () => {

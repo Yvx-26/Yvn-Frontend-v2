@@ -50,8 +50,6 @@ export const navigationItems: NavigationItem[] = [
         path: '/monitoring/devices',
       },
       { id: 'wave-monitor', label: '行波监测', icon: 'wave-live', path: '/monitoring/waves' },
-      { id: 'link-monitor', label: '数据链路', icon: 'network', path: '/monitoring/links' },
-      { id: 'online-status', label: '在线状态', icon: 'wifi', path: '/monitoring/status' },
     ],
   },
   {
@@ -61,20 +59,12 @@ export const navigationItems: NavigationItem[] = [
     code: 'FAULT MAP',
     children: [
       {
-        id: 'fault-distribution',
-        label: '故障分布',
+        id: 'map-monitor',
+        label: '地图监测',
         icon: 'map-points',
-        path: '/fault-map/distribution',
-      },
-      {
-        id: 'realtime-location',
-        label: '实时定位',
-        icon: 'crosshair',
-        path: '/fault-map/location',
+        path: '/fault-map/monitor',
       },
       { id: 'line-topology', label: '线路拓扑', icon: 'topology', path: '/fault-map/topology' },
-      { id: 'fault-playback', label: '故障回放', icon: 'replay', path: '/fault-map/playback' },
-      { id: 'map-layers', label: '地图图层', icon: 'layers', path: '/fault-map/layers' },
     ],
   },
   {
@@ -83,9 +73,12 @@ export const navigationItems: NavigationItem[] = [
     shortLabel: '解析',
     code: 'ANALYSIS',
     children: [
-      { id: 'wave-analysis', label: '波形解析', icon: 'wave-search', path: '/analysis/waves' },
-      { id: 'ranging-analysis', label: '行波测距', icon: 'ruler', path: '/analysis/ranging' },
-      { id: 'fault-diagnosis', label: '故障研判', icon: 'diagnosis', path: '/analysis/diagnosis' },
+      {
+        id: 'analysis-workbench',
+        label: '解析工作台',
+        icon: 'wave-search',
+        path: '/analysis/workbench',
+      },
       {
         id: 'comparison-analysis',
         label: '对比分析',
